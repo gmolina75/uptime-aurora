@@ -1,0 +1,320 @@
+import asyncio
+import logging
+from datetime import datetime, timezone, timedelta
+from typing import Dict, Optional
+
+from sqlalchemy import select, delete, func, update
+from app.database import AsyncSessionLocal
+from app.models.monitor import Monitor, MonitorStatus, MonitorType
+from app.models.heartbeat import Heartbeat
+from app.models.notification import Notification
+from app.services.checker import CheckerService
+from app.services.notifier import NotifierService
+from app.core.ws_manager import ws_manager
+from app.config import settings
+
+logger = logging.getLogger("uptime_aurora.scheduler")
+
+
+class MonitorScheduler:
+    def __init__(self):
+        self._tasks: Dict[int, asyncio.Task] = {}
+        self._notif_tasks: set = set()
+        self._running = False
+
+    async def start(self):
+        """Start monitoring loop for all active monitors."""
+        self._running = True
+        logger.info("Starting Uptime Aurora Monitoring Engine...")
+
+        async with AsyncSessionLocal() as session:
+            result = await session.execute(select(Monitor).where(Monitor.active == True))
+            monitors = result.scalars().all()
+            for m in monitors:
+                self._schedule_monitor(m.id, m.interval)
+
+    async def stop(self):
+        """Stop all background monitor tasks gracefully."""
+        self._running = False
+        logger.info("Stopping Uptime Aurora Monitoring Engine...")
+        for monitor_id, task in list(self._tasks.items()):
+            task.cancel()
+        self._tasks.clear()
+        for task in list(self._notif_tasks):
+            task.cancel()
+        self._notif_tasks.clear()
+
+    def _schedule_monitor(self, monitor_id: int, interval_seconds: int = 60):
+        """Schedule or restart a monitor loop."""
+        if monitor_id in self._tasks:
+            self._tasks[monitor_id].cancel()
+
+        if self._running:
+            task = asyncio.create_task(self._monitor_loop(monitor_id))
+            self._tasks[monitor_id] = task
+
+    def remove_monitor(self, monitor_id: int):
+        """Cancel and remove monitor task."""
+        if monitor_id in self._tasks:
+            self._tasks[monitor_id].cancel()
+            del self._tasks[monitor_id]
+
+    def update_monitor(self, monitor_id: int, active: bool = True, interval: int = 60):
+        """Update scheduling when monitor configuration or active status changes."""
+        if not active:
+            self.remove_monitor(monitor_id)
+        else:
+            self._schedule_monitor(monitor_id, interval)
+
+    async def trigger_manual_check(self, monitor_id: int) -> Optional[dict]:
+        """Perform an immediate check for a monitor and return the result."""
+        return await self._execute_check(monitor_id)
+
+    async def _monitor_loop(self, monitor_id: int):
+        """Background loop for an individual monitor."""
+        try:
+            while self._running:
+                try:
+                    # Read monitor to get current interval and settings
+                    async with AsyncSessionLocal() as session:
+                        monitor = await session.get(Monitor, monitor_id)
+                        if not monitor or not monitor.active:
+                            break
+
+                        interval = monitor.interval if monitor.interval and monitor.interval >= 5 else 60
+                        retry_interval = monitor.retry_interval if monitor.retry_interval and monitor.retry_interval >= 5 else interval
+
+                    # Execute check
+                    result = await self._execute_check(monitor_id)
+
+                    # Determine sleep time based on whether we are retrying
+                    sleep_seconds = interval
+                    if result and result.get("is_retrying"):
+                        sleep_seconds = retry_interval
+
+                    await asyncio.sleep(sleep_seconds)
+
+                except asyncio.CancelledError:
+                    break
+                except Exception as e:
+                    logger.error(f"Error in monitor loop {monitor_id}: {e}", exc_info=True)
+                    await asyncio.sleep(15)
+        finally:
+            # Drop the finished task from the registry (only if still ours)
+            if self._tasks.get(monitor_id) is asyncio.current_task():
+                self._tasks.pop(monitor_id, None)
+
+    async def _execute_check(self, monitor_id: int) -> Optional[dict]:
+        """Perform the actual check, record heartbeat, and notify if status changed."""
+        async with AsyncSessionLocal() as session:
+            monitor = await session.get(Monitor, monitor_id)
+            if not monitor or not monitor.active:
+                return None
+
+            now = datetime.now(timezone.utc)
+            is_up = False
+            ping_ms: Optional[float] = None
+            msg: str = ""
+            ssl_days: Optional[int] = None
+
+            # Handle Monitor Types
+            if monitor.type == MonitorType.HTTP:
+                is_up, ping_ms, msg, ssl_days = await CheckerService.check_http(
+                    url=monitor.url or "",
+                    method=monitor.method or "GET",
+                    headers_json=monitor.headers,
+                    body=monitor.body,
+                    accepted_status_codes=monitor.accepted_statuscodes or "200-299",
+                    keyword=monitor.keyword,
+                    timeout_seconds=monitor.timeout or 30,
+                    check_cert=monitor.check_cert if monitor.check_cert is not None else True,
+                )
+                if ssl_days is not None:
+                    monitor.cert_expiry_days = ssl_days
+
+            elif monitor.type == MonitorType.KEYWORD:
+                is_up, ping_ms, msg, ssl_days = await CheckerService.check_http(
+                    url=monitor.url or "",
+                    method=monitor.method or "GET",
+                    headers_json=monitor.headers,
+                    body=monitor.body,
+                    accepted_status_codes=monitor.accepted_statuscodes or "200-299",
+                    keyword=monitor.keyword or "",
+                    timeout_seconds=monitor.timeout or 30,
+                    check_cert=monitor.check_cert if monitor.check_cert is not None else True,
+                )
+                if ssl_days is not None:
+                    monitor.cert_expiry_days = ssl_days
+
+            elif monitor.type == MonitorType.PORT:
+                host = monitor.url or "localhost"
+                port = monitor.port or 80
+                is_up, ping_ms, msg = await CheckerService.check_port(
+                    host=host,
+                    port=port,
+                    timeout_seconds=monitor.timeout or 15,
+                )
+
+            elif monitor.type == MonitorType.PING:
+                host = monitor.url or "localhost"
+                is_up, ping_ms, msg = await CheckerService.check_ping(
+                    host=host,
+                    timeout_seconds=monitor.timeout or 5,
+                )
+
+            elif monitor.type == MonitorType.DNS:
+                host = monitor.url or "localhost"
+                is_up, ping_ms, msg = await CheckerService.check_dns(
+                    hostname=host,
+                    record_type=monitor.dns_resolve_type or "A",
+                    dns_server=monitor.dns_resolve_server,
+                    timeout_seconds=monitor.timeout or 10,
+                )
+
+            elif monitor.type == MonitorType.PUSH:
+                # Push monitor: check last heartbeat timestamp
+                # (last_check_time read from SQLite is naive; normalize to aware UTC)
+                grace_period = 30
+                allowed_gap = (monitor.interval or 60) + grace_period
+                last_check = monitor.last_check_time
+                if last_check is not None and last_check.tzinfo is None:
+                    last_check = last_check.replace(tzinfo=timezone.utc)
+                if last_check and (now - last_check).total_seconds() <= allowed_gap:
+                    is_up = True
+                    ping_ms = monitor.last_ping_ms or 1.0
+                    msg = "Heartbeat received on schedule"
+                else:
+                    is_up = False
+                    ping_ms = 0.0
+                    msg = "Push heartbeat timed out (no ping received)"
+
+            prev_status = monitor.status
+            is_retrying = False
+            new_status = MonitorStatus.UP if is_up else MonitorStatus.DOWN
+
+            # Logic for max_retries before flipping to DOWN
+            if not is_up and prev_status == MonitorStatus.UP:
+                max_retries = monitor.max_retries or 1
+                if monitor.current_retry < max_retries:
+                    monitor.current_retry += 1
+                    is_retrying = True
+                    # Keep status as pending or up until retries exhausted
+                    new_status = MonitorStatus.PENDING
+                else:
+                    monitor.current_retry = 0
+                    new_status = MonitorStatus.DOWN
+            elif is_up:
+                monitor.current_retry = 0
+                new_status = MonitorStatus.UP
+
+            # Record Heartbeat entry
+            heartbeat = Heartbeat(
+                monitor_id=monitor.id,
+                status=new_status,
+                msg=msg[:490] if msg else "",
+                ping=ping_ms,
+                timestamp=now
+            )
+            session.add(heartbeat)
+
+            # Update Monitor record
+            monitor.status = new_status
+            monitor.last_ping_ms = ping_ms
+            monitor.last_check_time = now
+
+            status_changed = (prev_status != new_status and prev_status != MonitorStatus.PENDING and new_status != MonitorStatus.PENDING)
+            if status_changed:
+                monitor.last_status_change = now
+
+            # Record downtime duration when the monitor recovers to UP
+            if new_status == MonitorStatus.UP and prev_status in (MonitorStatus.DOWN, MonitorStatus.PENDING):
+                last_down = await session.execute(
+                    select(Heartbeat.id, Heartbeat.timestamp)
+                    .where(
+                        Heartbeat.monitor_id == monitor.id,
+                        Heartbeat.status.in_([MonitorStatus.DOWN, MonitorStatus.PENDING]),
+                    )
+                    .order_by(Heartbeat.timestamp.desc())
+                    .limit(1)
+                )
+                row = last_down.first()
+                if row:
+                    down_ts = row[1]
+                    if down_ts is not None and down_ts.tzinfo is None:
+                        down_ts = down_ts.replace(tzinfo=timezone.utc)
+                    await session.execute(
+                        update(Heartbeat)
+                        .where(Heartbeat.id == row[0])
+                        .values(duration=round((now - down_ts).total_seconds(), 2))
+                    )
+
+            await session.commit()
+
+            # Clean old heartbeats if exceeding max
+            try:
+                hb_count = await session.scalar(
+                    select(func.count(Heartbeat.id)).where(Heartbeat.monitor_id == monitor.id)
+                )
+                if hb_count and hb_count > settings.max_heartbeats_per_monitor:
+                    subq = select(Heartbeat.id).where(Heartbeat.monitor_id == monitor.id).order_by(Heartbeat.timestamp.desc()).offset(settings.max_heartbeats_per_monitor)
+                    old_ids = (await session.execute(subq)).scalars().all()
+                    if old_ids:
+                        await session.execute(delete(Heartbeat).where(Heartbeat.id.in_(old_ids)))
+                        await session.commit()
+            except Exception as e:
+                logger.debug(f"Old heartbeat purge skipped: {e}")
+
+            # Prepare real-time payload
+            hb_data = {
+                "id": heartbeat.id,
+                "monitor_id": monitor.id,
+                "status": new_status,
+                "msg": msg,
+                "ping": ping_ms,
+                "timestamp": now.isoformat(),
+                "cert_expiry_days": monitor.cert_expiry_days
+            }
+
+            # Broadcast to WebSockets
+            await ws_manager.broadcast("heartbeat", hb_data)
+
+            # Trigger Notifications on transition (UP -> DOWN or DOWN -> UP)
+            if status_changed:
+                await ws_manager.broadcast("status_change", {
+                    "monitor_id": monitor.id,
+                    "monitor_name": monitor.name,
+                    "old_status": prev_status,
+                    "new_status": new_status,
+                    "timestamp": now.isoformat()
+                })
+
+                # Query default and active notifications
+                notif_res = await session.execute(
+                    select(Notification).where(Notification.active == True)
+                )
+                notifications = notif_res.scalars().all()
+
+                for notif in notifications:
+                    task = asyncio.create_task(
+                        NotifierService.send_alert(
+                            notification=notif,
+                            monitor_name=monitor.name,
+                            monitor_url=monitor.url,
+                            is_up=(new_status == MonitorStatus.UP),
+                            status_msg=msg,
+                            ping_ms=ping_ms
+                        )
+                    )
+                    self._notif_tasks.add(task)
+                    task.add_done_callback(self._notif_tasks.discard)
+
+            return {
+                "success": is_up,
+                "status": new_status,
+                "ping": ping_ms,
+                "msg": msg,
+                "is_retrying": is_retrying,
+                "cert_expiry_days": monitor.cert_expiry_days
+            }
+
+scheduler = MonitorScheduler()

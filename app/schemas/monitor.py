@@ -1,0 +1,63 @@
+from datetime import datetime
+from typing import Optional, List
+from pydantic import BaseModel, Field, ConfigDict
+from app.schemas.heartbeat import HeartbeatResponse
+
+class MonitorBase(BaseModel):
+    name: str = Field(..., min_length=1, max_length=150)
+    type: str = Field(default="http")  # http, port, ping, dns, keyword, push
+    url: Optional[str] = None
+    port: Optional[int] = None
+    keyword: Optional[str] = None
+    interval: int = Field(default=60, ge=10, le=86400)
+    retry_interval: int = Field(default=60, ge=10, le=86400)
+    max_retries: int = Field(default=1, ge=0, le=10)
+    timeout: int = Field(default=30, ge=1, le=120)
+    active: bool = True
+    accepted_statuscodes: str = "200-299"
+    method: str = "GET"
+    body: Optional[str] = None
+    headers: Optional[str] = None
+    dns_resolve_type: str = "A"
+    dns_resolve_server: Optional[str] = None
+    check_cert: bool = True
+    description: Optional[str] = None
+
+class MonitorCreate(MonitorBase):
+    pass
+
+class MonitorUpdate(BaseModel):
+    name: Optional[str] = None
+    type: Optional[str] = None
+    url: Optional[str] = None
+    port: Optional[int] = None
+    keyword: Optional[str] = None
+    interval: Optional[int] = None
+    retry_interval: Optional[int] = None
+    max_retries: Optional[int] = None
+    timeout: Optional[int] = None
+    active: Optional[bool] = None
+    accepted_statuscodes: Optional[str] = None
+    method: Optional[str] = None
+    body: Optional[str] = None
+    headers: Optional[str] = None
+    dns_resolve_type: Optional[str] = None
+    dns_resolve_server: Optional[str] = None
+    check_cert: Optional[bool] = None
+    description: Optional[str] = None
+
+class MonitorResponse(MonitorBase):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    status: int
+    push_token: Optional[str] = None
+    cert_expiry_days: Optional[int] = None
+    last_ping_ms: Optional[float] = None
+    last_check_time: Optional[datetime] = None
+    last_status_change: Optional[datetime] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    uptime_24h: Optional[float] = None
+    uptime_30d: Optional[float] = None
+    recent_heartbeats: Optional[List[HeartbeatResponse]] = None

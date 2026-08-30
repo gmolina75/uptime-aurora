@@ -1,0 +1,57 @@
+import uuid
+from datetime import datetime, timezone
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text, Float
+from sqlalchemy.orm import relationship
+from app.database import Base
+
+class MonitorStatus:
+    DOWN = 0
+    UP = 1
+    PENDING = 2
+    PAUSED = 3
+
+class MonitorType:
+    HTTP = "http"
+    PORT = "port"
+    PING = "ping"
+    DNS = "dns"
+    KEYWORD = "keyword"
+    PUSH = "push"
+
+class Monitor(Base):
+    __tablename__ = "monitors"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    name = Column(String(150), nullable=False, index=True)
+    type = Column(String(30), nullable=False, default=MonitorType.HTTP)
+    url = Column(String(500), nullable=True)  # URL or Hostname / IP
+    port = Column(Integer, nullable=True)
+    keyword = Column(String(255), nullable=True)
+    interval = Column(Integer, default=60)  # in seconds
+    retry_interval = Column(Integer, default=60)
+    max_retries = Column(Integer, default=1)
+    timeout = Column(Integer, default=30)
+    active = Column(Boolean, default=True)
+    status = Column(Integer, default=MonitorStatus.PENDING)  # 0=down, 1=up, 2=pending, 3=paused
+    accepted_statuscodes = Column(String(100), default="200-299")
+    method = Column(String(10), default="GET")
+    body = Column(Text, nullable=True)
+    headers = Column(Text, nullable=True)  # JSON string
+    dns_resolve_type = Column(String(10), default="A")
+    dns_resolve_server = Column(String(100), nullable=True)
+    check_cert = Column(Boolean, default=True)
+    cert_expiry_days = Column(Integer, nullable=True)
+    push_token = Column(String(64), unique=True, index=True, default=lambda: uuid.uuid4().hex)
+    description = Column(Text, nullable=True)
+    
+    # Track runtime state
+    current_retry = Column(Integer, default=0)
+    last_ping_ms = Column(Float, nullable=True)
+    last_check_time = Column(DateTime, nullable=True)
+    last_status_change = Column(DateTime, nullable=True)
+    
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+    # Relationships
+    heartbeats = relationship("Heartbeat", back_populates="monitor", cascade="all, delete-orphan", order_by="desc(Heartbeat.timestamp)")

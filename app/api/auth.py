@@ -1,0 +1,79 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, func
+
+from app.database import get_db
+from app.models.user import User
+from app.schemas.auth import SetupCheckResponse, UserCreate, UserLogin, UserResponse, TokenResponse
+from app.core.security import verify_password, get_password_hash, create_access_token
+from app.core.dependencies import get_current_user
+from app.config import settings
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+@router.get("/setup-check", response_model=SetupCheckResponse)
+async def check_setup_needed(db: AsyncSession = Depends(get_db)):
+    """Check if the system requires initial admin setup."""
+    count = await db.scalar(select(func.count(User.id)))
+    return {
+        "need_setup": (count == 0),
+        "app_version": settings.app_version
+    }
+
+@router.post("/setup", response_model=TokenResponse)
+async def setup_initial_admin(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
+    """Create initial administrator user during setup wizard."""
+    count = await db.scalar(select(func.count(User.id)))
+    if count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Admin user already configured. Setup is complete."
+        )
+
+    user = User(
+        username=user_in.username.strip(),
+        password_hash=get_password_hash(user_in.password),
+        is_active=True,
+        is_admin=True
+    )
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+
+    token = create_access_token({"sub": user.username, "user_id": user.id})
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": user
+    }
+
+@router.post("/login", response_model=TokenResponse)
+async def login(credentials: UserLogin, db: AsyncSession = Depends(get_db)):
+    """Authenticate with username and password."""
+    result = await db.execute(select(User).where(User.username == credentials.username.strip()))
+    user = result.scalar_one_or_none()
+
+    if not user or not verify_password(credentials.password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User account is disabled"
+        )
+
+    token = create_access_token({"sub": user.username, "user_id": user.id})
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": user
+    }
+
+@router.get("/me", response_model=UserResponse)
+async def get_me(current_user: User = Depends(get_current_user)):
+    """Get current logged in user."""
+    return current_user

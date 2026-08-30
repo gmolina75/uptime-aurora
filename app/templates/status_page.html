@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Status Page - Uptime Aurora</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="/static/css/style.css" />
+
+  <style id="custom-status-css"></style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen antialiased flex flex-col">
+
+  <!-- Status Page Content Container -->
+  <main class="max-w-4xl w-full mx-auto p-4 md:p-8 flex-1 flex flex-col">
+    
+    <!-- Header -->
+    <header class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-600 to-emerald-500 text-white shadow-xl shadow-cyan-500/20 mb-3">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      </div>
+      <h1 id="page-title" class="text-3xl font-extrabold text-white">Status Page</h1>
+      <p id="page-desc" class="text-gray-400 text-sm mt-1 max-w-lg mx-auto">Real-time service availability and incident reports</p>
+    </header>
+
+    <!-- Overall System Status Banner -->
+    <div id="overall-banner" class="glass-panel p-6 mb-8 text-center transition-all">
+      <div class="animate-pulse flex justify-center items-center gap-2 text-gray-400">
+        <svg class="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+        <span>Checking system status...</span>
+      </div>
+    </div>
+
+    <!-- Active Incidents Section -->
+    <section id="incidents-section" class="mb-8 space-y-3 hidden">
+      <h3 class="font-bold text-gray-300 text-sm uppercase tracking-wider">Active Incidents</h3>
+      <div id="incidents-container" class="space-y-3"></div>
+    </section>
+
+    <!-- Services / Monitors List -->
+    <section class="space-y-3 mb-10">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-gray-300 text-sm uppercase tracking-wider">Services</h3>
+        <span class="text-xs text-gray-500" id="last-updated-text">Updated just now</span>
+      </div>
+
+      <div id="services-container" class="space-y-3">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-auto pt-8 border-t border-gray-800 text-center text-xs text-gray-500">
+      Powered by <a href="/" class="text-cyan-400 hover:underline font-semibold">Uptime Aurora</a> • Automatic updates every 30s
+    </footer>
+  </main>
+
+  <script>
+    const SLUG = "{{ slug }}";
+
+    async function fetchStatusPageData() {
+      try {
+        const res = await fetch(`/api/status-pages/public/${SLUG}`);
+        if (!res.ok) throw new Error("Status page not found");
+        const data = await res.json();
+        renderStatusPage(data);
+      } catch (err) {
+        document.getElementById("overall-banner").innerHTML = `
+          <div class="text-rose-400 font-bold">Failed to load status page (${err.message})</div>
+        `;
+      }
+    }
+
+    function renderStatusPage(data) {
+      const { page, monitors, incidents, all_up } = data;
+
+      document.title = `${page.title} - Status`;
+      document.getElementById("page-title").innerText = page.title;
+      document.getElementById("page-desc").innerText = page.description || "";
+      if (page.custom_css) {
+        document.getElementById("custom-status-css").innerText = page.custom_css;
+      }
+      document.documentElement.setAttribute("data-theme", page.theme || "dark");
+
+      // Overall Banner
+      const banner = document.getElementById("overall-banner");
+      if (all_up) {
+        banner.className = "glass-panel p-6 mb-8 text-center bg-emerald-950/40 border-emerald-800/60 shadow-lg shadow-emerald-900/10";
+        banner.innerHTML = `
+          <div class="flex items-center justify-center gap-3">
+            <span class="w-4 h-4 rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/50"></span>
+            <span class="text-xl font-bold text-emerald-300">All Systems Operational</span>
+          </div>
+        `;
+      } else {
+        banner.className = "glass-panel p-6 mb-8 text-center bg-rose-950/40 border-rose-800/60 shadow-lg shadow-rose-900/10";
+        banner.innerHTML = `
+          <div class="flex items-center justify-center gap-3">
+            <span class="w-4 h-4 rounded-full bg-rose-500 animate-ping"></span>
+            <span class="text-xl font-bold text-rose-300">Partial System Outage</span>
+          </div>
+        `;
+      }
+
+      // Incidents
+      const incSec = document.getElementById("incidents-section");
+      const incCont = document.getElementById("incidents-container");
+      if (incidents && incidents.length > 0) {
+        incSec.classList.remove("hidden");
+        incCont.innerHTML = incidents.map(inc => `
+          <div class="p-4 rounded-xl border border-amber-800/60 bg-amber-950/30 text-amber-200">
+            <div class="flex items-center justify-between mb-1">
+              <h4 class="font-bold text-sm">${escapeHtml(inc.title)}</h4>
+              <span class="text-xs text-amber-400">${new Date(inc.created_at).toLocaleDateString()}</span>
+            </div>
+            <p class="text-xs text-amber-300/80">${escapeHtml(inc.content)}</p>
+          </div>
+        `).join("");
+      } else {
+        incSec.classList.add("hidden");
+      }
+
+      // Services List
+      const sContainer = document.getElementById("services-container");
+      if (!monitors || monitors.length === 0) {
+        sContainer.innerHTML = `<div class="text-center py-6 text-gray-500 text-sm">No services listed yet.</div>`;
+      } else {
+        sContainer.innerHTML = monitors.map(m => {
+          const isUp = m.status === 1;
+          const statusText = isUp ? 'Operational' : (m.status === 3 ? 'Maintenance' : 'Degraded');
+          const statusClass = isUp ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' : (m.status === 3 ? 'text-gray-400 bg-gray-500/10 border-gray-500/30' : 'text-rose-400 bg-rose-500/10 border-rose-500/30');
+          const dotClass = isUp ? 'bg-emerald-500' : (m.status === 3 ? 'bg-gray-500' : 'bg-rose-500 animate-pulse');
+
+          return `
+            <div class="glass-panel p-4">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full ${dotClass}"></span>
+                  <span class="font-semibold text-gray-200 text-sm">${escapeHtml(m.name)}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${m.cert_expiry_days !== null && m.cert_expiry_days !== undefined ? `
+                    <span class="text-xs text-gray-400 bg-gray-800 px-2 py-0.5 rounded border border-gray-700">SSL: ${m.cert_expiry_days}d</span>
+                  ` : ''}
+                  <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold border ${statusClass}">${statusText}</span>
+                </div>
+              </div>
+
+              <!-- Heartbeat Bar -->
+              <div class="heartbeat-bar-container" style="height: 24px;">
+                ${renderHeartbeatBars(m.heartbeats)}
+              </div>
+
+              <div class="flex items-center justify-between text-[11px] text-gray-400 mt-2">
+                <span>90 days ago</span>
+                <span class="font-semibold text-gray-300">${m.uptime_24h}% Uptime (24h)</span>
+                <span>Today</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("last-updated-text").innerText = `Updated ${new Date().toLocaleTimeString()}`;
+    }
+
+    function renderHeartbeatBars(hbs) {
+      if (!hbs || hbs.length === 0) {
+        return Array(30).fill(0).map(() => `<div class="heartbeat-bar heartbeat-paused opacity-20"></div>`).join("");
+      }
+      return hbs.map(h => {
+        const cl = h.status === 1 ? 'heartbeat-up' : (h.status === 0 ? 'heartbeat-down' : 'heartbeat-pending');
+        const tooltip = `${new Date(h.timestamp).toLocaleTimeString()} - ${h.ping ? Math.round(h.ping) + 'ms' : ''} ${h.msg || ''}`;
+        return `<div class="heartbeat-bar ${cl}" title="${tooltip}"></div>`;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    // Initial Load & Polling Interval
+    fetchStatusPageData();
+    setInterval(fetchStatusPageData, 30000);
+  </script>
+</body>
+</html>

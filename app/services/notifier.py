@@ -1,0 +1,304 @@
+import json
+import logging
+from datetime import datetime, timezone
+from typing import Dict, Any, Optional
+import aiohttp
+import aiosmtplib
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+
+from app.models.notification import Notification, NotificationType
+
+logger = logging.getLogger("uptime_aurora.notifier")
+
+
+class NotifierService:
+
+    @staticmethod
+    async def test_notification(notification: Notification) -> Dict[str, Any]:
+        """Send a test notification to verify settings."""
+        dummy_monitor = {
+            "name": "Test Service",
+            "url": "https://example.com",
+            "type": "http"
+        }
+        return await NotifierService.send_alert(
+            notification=notification,
+            monitor_name=dummy_monitor["name"],
+            monitor_url=dummy_monitor["url"],
+            is_up=True,
+            status_msg="[TEST] Everything is working properly!",
+            ping_ms=42.5,
+            is_test=True
+        )
+
+    @staticmethod
+    async def send_alert(
+        notification: Notification,
+        monitor_name: str,
+        monitor_url: Optional[str],
+        is_up: bool,
+        status_msg: str,
+        ping_ms: Optional[float] = None,
+        is_test: bool = False
+    ) -> Dict[str, Any]:
+        """Dispatch an alert message based on the notification type."""
+        if not notification.active and not is_test:
+            return {"success": False, "message": "Notification is disabled"}
+
+        try:
+            config = json.loads(notification.config) if isinstance(notification.config, str) else notification.config
+        except Exception as e:
+            return {"success": False, "message": f"Invalid config JSON: {str(e)}"}
+
+        ntype = notification.type.lower()
+        now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        state_title = "TEST NOTIFICATION" if is_test else ("SERVICE UP 🟢" if is_up else "SERVICE DOWN 🔴")
+        state_color = 0x28a745 if (is_up or is_test) else 0xdc3545
+
+        if ntype == NotificationType.DISCORD:
+            return await NotifierService._send_discord(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str, state_color)
+        elif ntype == NotificationType.SLACK:
+            return await NotifierService._send_slack(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str)
+        elif ntype == NotificationType.TELEGRAM:
+            return await NotifierService._send_telegram(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str)
+        elif ntype == NotificationType.WEBHOOK:
+            return await NotifierService._send_webhook(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str)
+        elif ntype == NotificationType.SMTP:
+            return await NotifierService._send_smtp(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str)
+        else:
+            return {"success": False, "message": f"Unsupported notification type: {ntype}"}
+
+    @staticmethod
+    async def _send_discord(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str, color: int):
+        webhook_url = config.get("webhook_url")
+        if not webhook_url:
+            return {"success": False, "message": "Discord webhook URL missing"}
+
+        fields = [
+            {"name": "Service", "value": name, "inline": True},
+            {"name": "Status", "value": "UP" if is_up else "DOWN", "inline": True},
+            {"name": "Time", "value": time_str, "inline": False},
+            {"name": "Details", "value": msg or "None", "inline": False},
+        ]
+        if url:
+            fields.insert(1, {"name": "URL / Target", "value": url, "inline": True})
+        if ping is not None:
+            fields.append({"name": "Response Time", "value": f"{ping} ms", "inline": True})
+
+        payload = {
+            "username": "Uptime Aurora",
+            "avatar_url": "https://raw.githubusercontent.com/louislam/uptime-kuma/master/public/icon.png",
+            "embeds": [{
+                "title": f"[{title}] {name}",
+                "color": color,
+                "fields": fields,
+                "footer": {"text": "Uptime Aurora Monitor"}
+            }]
+        }
+
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.post(webhook_url, json=payload, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                    if resp.status in (200, 204):
+                        return {"success": True, "message": "Discord notification sent"}
+                    body = await resp.text()
+                    return {"success": False, "message": f"Discord error {resp.status}: {body}"}
+        except Exception as e:
+            return {"success": False, "message": f"Discord Connection Error: {str(e)}"}
+
+    @staticmethod
+    async def _send_slack(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str):
+        webhook_url = config.get("webhook_url")
+        if not webhook_url:
+            return {"success": False, "message": "Slack webhook URL missing"}
+
+        color = "#28a745" if is_up else "#dc3545"
+        payload = {
+            "text": f"*{title}: {name}*",
+            "attachments": [{
+                "color": color,
+                "fields": [
+                    {"title": "Service", "value": name, "short": True},
+                    {"title": "Target", "value": url or "N/A", "short": True},
+                    {"title": "Status", "value": "UP" if is_up else "DOWN", "short": True},
+                    {"title": "Response Time", "value": f"{ping} ms" if ping is not None else "N/A", "short": True},
+                    {"title": "Message", "value": msg or "N/A", "short": False},
+                    {"title": "Timestamp", "value": time_str, "short": False}
+                ]
+            }]
+        }
+
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.post(webhook_url, json=payload, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                    if resp.status == 200:
+                        return {"success": True, "message": "Slack notification sent"}
+                    body = await resp.text()
+                    return {"success": False, "message": f"Slack error {resp.status}: {body}"}
+        except Exception as e:
+            return {"success": False, "message": f"Slack Connection Error: {str(e)}"}
+
+    @staticmethod
+    async def get_telegram_updates(bot_token: str) -> Dict[str, Any]:
+        """Fetch recent chat IDs from Telegram bot updates."""
+        if not bot_token:
+            return {"success": False, "message": "Bot token is required", "chats": []}
+
+        api_url = f"https://api.telegram.org/bot{bot_token}/getUpdates"
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(api_url, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                    data = await resp.json()
+                    if not data.get("ok"):
+                        return {"success": False, "message": data.get("description", "Error fetching Telegram updates"), "chats": []}
+
+                    chats_found = {}
+                    for update in data.get("result", []):
+                        chat = None
+                        if "message" in update and "chat" in update["message"]:
+                            chat = update["message"]["chat"]
+                        elif "channel_post" in update and "chat" in update["channel_post"]:
+                            chat = update["channel_post"]["chat"]
+                        elif "my_chat_member" in update and "chat" in update["my_chat_member"]:
+                            chat = update["my_chat_member"]["chat"]
+
+                        if chat and "id" in chat:
+                            cid = str(chat["id"])
+                            cname = chat.get("title") or chat.get("username") or f"{chat.get('first_name', '')} {chat.get('last_name', '')}".strip() or "Private Chat"
+                            ctype = chat.get("type", "chat")
+                            chats_found[cid] = {"id": cid, "name": cname, "type": ctype}
+
+                    return {
+                        "success": True,
+                        "chats": list(chats_found.values())
+                    }
+        except Exception as e:
+            return {"success": False, "message": f"Connection error: {str(e)}", "chats": []}
+
+    @staticmethod
+    async def _send_telegram(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str):
+        bot_token = config.get("bot_token")
+        chat_id = config.get("chat_id")
+        thread_id = config.get("message_thread_id") or config.get("thread_id")
+        if not bot_token or not chat_id:
+            return {"success": False, "message": "Telegram Bot Token and Chat ID required"}
+
+        emoji = "🟢" if is_up else "🔴"
+        text = (
+            f"<b>{emoji} {title}</b>\n\n"
+            f"<b>Service:</b> {name}\n"
+            f"<b>Target:</b> {url or 'N/A'}\n"
+            f"<b>Status:</b> {'UP' if is_up else 'DOWN'}\n"
+            f"<b>Response Time:</b> {ping or 'N/A'} ms\n"
+            f"<b>Details:</b> <code>{msg}</code>\n"
+            f"<b>Time:</b> {time_str}"
+        )
+
+        api_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": text,
+            "parse_mode": "HTML"
+        }
+        if thread_id:
+            try:
+                payload["message_thread_id"] = int(thread_id)
+            except ValueError:
+                pass
+
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.post(api_url, json=payload, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                    try:
+                        data = await resp.json()
+                    except Exception:
+                        return {"success": False, "message": f"Unexpected Telegram API response (HTTP {resp.status})"}
+                    if data.get("ok"):
+                        return {"success": True, "message": "Telegram notification sent"}
+                    return {"success": False, "message": f"Telegram API error: {data.get('description')}"}
+        except Exception as e:
+            return {"success": False, "message": f"Telegram Connection Error: {str(e)}"}
+
+    @staticmethod
+    async def _send_webhook(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str):
+        post_url = config.get("url") or config.get("webhook_url")
+        if not post_url:
+            return {"success": False, "message": "Webhook URL missing"}
+
+        payload = {
+            "title": title,
+            "monitor": {
+                "name": name,
+                "url": url,
+            },
+            "status": "up" if is_up else "down",
+            "is_up": is_up,
+            "message": msg,
+            "ping": ping,
+            "timestamp": time_str
+        }
+
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.post(post_url, json=payload, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                    if resp.status in (200, 201, 202, 204):
+                        return {"success": True, "message": f"Webhook response: {resp.status}"}
+                    return {"success": False, "message": f"Webhook status code: {resp.status}"}
+        except Exception as e:
+            return {"success": False, "message": f"Webhook Connection Error: {str(e)}"}
+
+    @staticmethod
+    async def _send_smtp(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str):
+        hostname = config.get("hostname")
+        port = int(config.get("port", 587))
+        username = config.get("username")
+        password = config.get("password")
+        from_email = config.get("from_email", username)
+        to_email = config.get("to_email")
+        use_tls = config.get("tls", True)
+
+        if not hostname or not to_email:
+            return {"success": False, "message": "SMTP hostname and recipient (to_email) required"}
+
+        subject = f"[{title}] {name} is {'UP' if is_up else 'DOWN'}"
+        color = "#10b981" if is_up else "#ef4444"
+
+        html_body = f"""
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
+            <div style="background-color: {color}; color: white; padding: 18px 24px; font-size: 20px; font-weight: bold;">
+                {title}: {name}
+            </div>
+            <div style="padding: 24px; background: #ffffff; color: #374151;">
+                <p style="font-size: 16px; margin-top: 0;"><b>Service:</b> {name}</p>
+                <p style="font-size: 14px;"><b>Target:</b> {url or 'N/A'}</p>
+                <p style="font-size: 14px;"><b>Status:</b> <span style="color: {color}; font-weight: bold;">{'UP' if is_up else 'DOWN'}</span></p>
+                <p style="font-size: 14px;"><b>Response Time:</b> {ping or 'N/A'} ms</p>
+                <p style="font-size: 14px;"><b>Details:</b> {msg or 'N/A'}</p>
+                <p style="font-size: 12px; color: #6b7280; margin-bottom: 0; margin-top: 20px;">Timestamp: {time_str}</p>
+            </div>
+            <div style="background: #f9fafb; padding: 12px 24px; text-align: center; font-size: 12px; color: #9ca3af;">
+                Uptime Aurora Monitoring System
+            </div>
+        </div>
+        """
+
+        message = MIMEMultipart("alternative")
+        message["Subject"] = subject
+        message["From"] = from_email
+        message["To"] = to_email
+        message.attach(MIMEText(html_body, "html"))
+
+        try:
+            await aiosmtplib.send(
+                message,
+                hostname=hostname,
+                port=port,
+                username=username if username else None,
+                password=password if password else None,
+                start_tls=use_tls and port != 465,
+                use_tls=port == 465
+            )
+            return {"success": True, "message": "Email sent successfully"}
+        except Exception as e:
+            return {"success": False, "message": f"SMTP Error: {str(e)}"}

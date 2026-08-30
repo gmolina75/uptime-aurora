@@ -1,0 +1,183 @@
+/* Uptime Aurora Custom Styles */
+:root {
+  --bg-primary: #0b0f19;
+  --bg-secondary: #111827;
+  --bg-card: #1f2937;
+  --bg-card-hover: #374151;
+  --border-color: #374151;
+  --text-main: #f9fafb;
+  --text-muted: #9ca3af;
+  --color-up: #10b981;
+  --color-down: #ef4444;
+  --color-pending: #f59e0b;
+  --color-paused: #6b7280;
+  --accent-color: #06b6d4;
+}
+
+[data-theme="light"] {
+  --bg-primary: #f3f4f6;
+  --bg-secondary: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f9fafb;
+  --border-color: #e5e7eb;
+  --text-main: #111827;
+  --text-muted: #6b7280;
+  --color-up: #10b981;
+  --color-down: #ef4444;
+  --color-pending: #f59e0b;
+  --color-paused: #9ca3af;
+  --accent-color: #0284c7;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.4);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.6);
+}
+
+/* Heartbeat Bars */
+.heartbeat-bar-container {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 2px 0;
+  overflow-x: hidden;
+}
+
+.heartbeat-bar {
+  flex: 1;
+  min-width: 4px;
+  max-width: 10px;
+  height: 22px;
+  border-radius: 3px;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+  position: relative;
+}
+
+.heartbeat-bar:hover {
+  transform: scaleY(1.25);
+  filter: brightness(1.2);
+  z-index: 10;
+}
+
+.heartbeat-up {
+  background-color: var(--color-up);
+}
+
+.heartbeat-down {
+  background-color: var(--color-down);
+}
+
+.heartbeat-pending {
+  background-color: var(--color-pending);
+}
+
+.heartbeat-paused {
+  background-color: var(--color-paused);
+}
+
+/* Pulsing Status Dot */
+.status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+  position: relative;
+}
+
+.status-dot.up {
+  background-color: var(--color-up);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+}
+
+.status-dot.down {
+  background-color: var(--color-down);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
+  animation: pulse-down 1.5s infinite;
+}
+
+.status-dot.pending {
+  background-color: var(--color-pending);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+}
+
+.status-dot.paused {
+  background-color: var(--color-paused);
+}
+
+@keyframes pulse-down {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+  70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+/* Card glass effect */
+.glass-panel {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+
+.interactive-hover {
+  transition: all 0.2s ease;
+}
+.interactive-hover:hover {
+  background-color: var(--bg-card-hover);
+  border-color: rgba(6, 182, 212, 0.4);
+}
+
+/* Modal Backdrop */
+.modal-backdrop {
+  background-color: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(4px);
+}
+
+/* Custom Tooltip */
+.tooltip-custom {
+  position: absolute;
+  bottom: 125%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  background-color: #111827;
+  color: #fff;
+  font-size: 11px;
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  border: 1px solid #374151;
+  z-index: 50;
+}
+
+.heartbeat-bar:hover .tooltip-custom {
+  opacity: 1;
+}
+
+/* Glow logo text */
+.brand-glow {
+  background: linear-gradient(135deg, #06b6d4 0%, #10b981 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
