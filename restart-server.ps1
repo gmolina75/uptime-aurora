@@ -2,9 +2,12 @@ $ErrorActionPreference = 'Stop'
 
 # Deploy configuration: prefer environment variables set by the workflow
 # (repo Variables), fall back to sensible generic defaults.
-$Project = if ($env:PROJECT_DIR) { $env:PROJECT_DIR } else { 'C:\uptime-aurora' }
-$Python  = if ($env:PYTHON) { $env:PYTHON } else { 'python' }
-$Port    = [int](if ($env:PORT) { $env:PORT } else { 3001 })
+$Project = 'C:\uptime-aurora'
+if ($env:PROJECT_DIR) { $Project = $env:PROJECT_DIR }
+$Python = 'python'
+if ($env:PYTHON) { $Python = $env:PYTHON }
+$Port = 3001
+if ($env:PORT) { $Port = [int]$env:PORT }
 $LogFile = Join-Path (Join-Path $Project 'data') 'server.log'
 
 Set-Location $Project
