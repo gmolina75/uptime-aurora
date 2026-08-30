@@ -1,17 +1,21 @@
-name: Deploy to local server
+name: Deploy to remote Windows server
 
 on:
-  push:
-    branches: [main]
+  # NOTE: temporarily dispatch-only. Switch back to `push` once the remote
+  # self-hosted runner (label `prod`) is registered and online.
   workflow_dispatch:
+  # push:
+  #   branches: [main]
 
 jobs:
   deploy:
-    name: Deploy on self-hosted runner
-    runs-on: [self-hosted, windows]
+    name: Deploy on remote runner
+    runs-on: [self-hosted, prod]
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      PROJECT_DIR: Z:\Customers\Demo\4.1\python\uptime-aurora
+      PROJECT_DIR: ${{ vars.PROJECT_DIR || 'C:\uptime-aurora' }}
+      PYTHON: ${{ vars.PYTHON || 'python' }}
+      PORT: ${{ vars.PORT || '3001' }}
     steps:
       - name: Sync working copy from origin/main
         shell: powershell
@@ -27,7 +31,7 @@ jobs:
         shell: powershell
         run: |
           Set-Location $env:PROJECT_DIR
-          & 'C:\Python314\python.exe' -m pip install -r requirements.txt
+          & $env:PYTHON -m pip install -r requirements.txt
 
       - name: Restart Uptime Aurora server
         shell: powershell
