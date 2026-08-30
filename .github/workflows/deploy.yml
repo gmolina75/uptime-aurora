@@ -1,0 +1,36 @@
+name: Deploy to local server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy on self-hosted runner
+    runs-on: [self-hosted, windows]
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PROJECT_DIR: Z:\Customers\Demo\4.1\python\uptime-aurora
+    steps:
+      - name: Sync working copy from origin/main
+        shell: powershell
+        run: |
+          Set-Location $env:PROJECT_DIR
+          $basic = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GITHUB_TOKEN"))
+          $extra = "AUTHORIZATION: basic $basic"
+          git -c "http.https://github.com/.extraheader=$extra" fetch origin main
+          git -c "http.https://github.com/.extraheader=$extra" reset --hard origin/main
+          git -c "http.https://github.com/.extraheader=$extra" rev-parse --short HEAD
+
+      - name: Install dependencies
+        shell: powershell
+        run: |
+          Set-Location $env:PROJECT_DIR
+          & 'C:\Python314\python.exe' -m pip install -r requirements.txt
+
+      - name: Restart Uptime Aurora server
+        shell: powershell
+        run: |
+          Set-Location $env:PROJECT_DIR
+          & 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' -NoProfile -ExecutionPolicy Bypass -File '.\restart-server.ps1'
