@@ -1,3 +1,4 @@
+import asyncio
 import pytest
 from httpx import AsyncClient, ASGITransport
 
@@ -46,6 +47,10 @@ async def test_downtime_duration_on_push_recovery(admin_headers):
 
         down_res = await client.get(f"/api/push/{push_token}?status=down&msg=incident")
         assert down_res.status_code == 200
+
+        # Ensure the down and up records are separated in time so the duration
+        # is a positive number even on very fast CI runners.
+        await asyncio.sleep(0.25)
 
         up_res = await client.get(f"/api/push/{push_token}?status=up&msg=recovered")
         assert up_res.status_code == 200
