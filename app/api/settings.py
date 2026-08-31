@@ -45,6 +45,12 @@ async def update_settings(
     current_user = Depends(get_current_user)
 ):
     """Update system settings."""
+    if "language" in payload:
+        lang = str(payload["language"]).strip().lower()
+        if lang not in ("es", "en"):
+            raise HTTPException(status_code=400, detail="Supported languages: es, en")
+        payload["language"] = lang
+
     for key, val in payload.items():
         val_str = str(val) if val is not None else ""
         setting_obj = await db.get(Setting, key)

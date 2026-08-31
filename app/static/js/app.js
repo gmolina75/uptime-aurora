@@ -187,7 +187,10 @@ const I18N_ES = {
   "UNKNOWN": "DESCONOCIDO",
   "Response: ": "Respuesta: ",
   "Language": "Idioma",
-  "Language:": "Idioma:"
+  "Language:": "Idioma:",
+  "Global Language": "Idioma global",
+  "Used by public status pages and scheduler notifications.": "Se usa en las páginas de estado públicas y en las notificaciones del scheduler.",
+  "Global language updated": "Idioma global actualizado"
 };
 
 const I18N_ES_ENTRIES = Object.keys(I18N_ES).sort((a, b) => b.length - a.length);
@@ -1673,6 +1676,14 @@ async function openSettingsModal() {
               <option value="en" ${state.lang === 'en' ? 'selected' : ''}>English</option>
             </select>
           </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-400">Global Language</span>
+            <select id="settings-global-lang-select" onchange="setGlobalLanguage(this.value)" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-lg border border-gray-700 cursor-pointer">
+              <option value="es" ${(data.custom_settings?.language || 'es') === 'es' ? 'selected' : ''}>Español</option>
+              <option value="en" ${(data.custom_settings?.language || 'es') === 'en' ? 'selected' : ''}>English</option>
+            </select>
+          </div>
+          <p class="text-[11px] text-gray-500 -mt-1">Used by public status pages and scheduler notifications.</p>
         </div>
 
         <!-- Backup & Restore -->
@@ -1729,6 +1740,16 @@ async function setLanguage(langVal) {
   }
   closeModal();
   renderApp();
+}
+
+async function setGlobalLanguage(langVal) {
+  const lang = langVal === "en" ? "en" : "es";
+  try {
+    await apiCall("/api/settings", "POST", { language: lang });
+    showToast("Global language updated", "success");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
 }
 
 async function handleImportBackup(e) {
