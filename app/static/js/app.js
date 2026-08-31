@@ -1790,6 +1790,26 @@ async function openSettingsModal() {
           </div>
         </div>
 
+        <!-- Change Password -->
+        <div class="p-4 bg-gray-900 border border-gray-800 rounded-xl space-y-3">
+          <h4 class="font-bold text-sm text-gray-200">Change Password</h4>
+          <form id="change-password-form" onsubmit="changePassword(event)" class="space-y-2">
+            <div>
+              <label class="block text-xs text-gray-400 mb-1">Current Password</label>
+              <input type="password" id="cp-current" required minlength="6" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-sm text-gray-200" autocomplete="current-password" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-400 mb-1">New Password</label>
+              <input type="password" id="cp-new" required minlength="6" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-sm text-gray-200" autocomplete="new-password" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-400 mb-1">Confirm New Password</label>
+              <input type="password" id="cp-confirm" required minlength="6" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-sm text-gray-200" autocomplete="new-password" />
+            </div>
+            <button type="submit" class="w-full mt-1 px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-lg">Update Password</button>
+          </form>
+        </div>
+
         <!-- System Info -->
         <div class="p-4 bg-gray-900 border border-gray-800 rounded-xl text-xs space-y-1 text-gray-400">
           <div class="flex justify-between"><span>Version:</span> <span class="font-mono text-cyan-400">v${data.app_version}</span></div>
@@ -1832,6 +1852,29 @@ async function setGlobalLanguage(langVal) {
   try {
     await apiCall("/api/settings", "POST", { language: lang });
     showToast("Global language updated", "success");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function changePassword(e) {
+  e.preventDefault();
+  const current = document.getElementById("cp-current").value;
+  const newPass = document.getElementById("cp-new").value;
+  const confirm = document.getElementById("cp-confirm").value;
+
+  if (newPass !== confirm) {
+    showToast("New passwords do not match", "error");
+    return;
+  }
+
+  try {
+    await apiCall("/api/auth/change-password", "POST", {
+      current_password: current,
+      new_password: newPass
+    });
+    showToast("Password updated successfully", "success");
+    closeModal();
   } catch (err) {
     showToast(err.message, "error");
   }

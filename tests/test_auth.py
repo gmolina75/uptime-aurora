@@ -13,6 +13,50 @@ async def test_password_hashing():
     assert verify_password("wrongpassword", hashed) is False
 
 @pytest.mark.asyncio
+async def test_change_password_endpoint(admin_headers):
+    await init_db()
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        # Wrong current password -> 400
+        res = await client.post(
+            "/api/auth/change-password",
+            json={"current_password": "totallywrong", "new_password": "newpass123"},
+            headers=admin_headers,
+        )
+        assert res.status_code == 400
+
+        # Login to get the real current password (testadmin/adminpassword123 from conftest)
+        login = await client.post(
+            "/api/auth/login",
+            json={"username": "testadmin", "password": "adminpassword123"},
+        )
+        assert login.status_code == 200
+        token = login.json()["access_token"]
+        auth = {"Authorization": f"Bearer {token}"}
+
+        # Correct current password -> 200
+        res = await client.post(
+            "/api/auth/change-password",
+            json={"current_password": "adminpassword123", "new_password": "newpass123"},
+            headers=auth,
+        )
+        assert res.status_code == 200
+
+        # Old password no longer works, new one does
+        old = await client.post("/api/auth/login", json={"username": "testadmin", "password": "adminpassword123"})
+        assert old.status_code == 401
+        new = await client.post("/api/auth/login", json={"username": "testadmin", "password": "newpass123"})
+        assert new.status_code == 200
+
+        # Restore original password to not break other tests
+        restore = await client.post(
+            "/api/auth/change-password",
+            json={"current_password": "newpass123", "new_password": "adminpassword123"},
+            headers={"Authorization": f"Bearer {new.json()['access_token']}"},
+        )
+        assert restore.status_code == 200
+
+@pytest.mark.asyncio
 async def test_jwt_tokens():
     token = create_access_token({"sub": "testuser", "user_id": 99})
     assert isinstance(token, str)

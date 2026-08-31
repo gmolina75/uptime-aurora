@@ -4,7 +4,7 @@ from sqlalchemy import select, func
 
 from app.database import get_db
 from app.models.user import User
-from app.schemas.auth import SetupCheckResponse, UserCreate, UserLogin, UserResponse, TokenResponse, LanguageUpdate
+from app.schemas.auth import SetupCheckResponse, UserCreate, UserLogin, UserResponse, TokenResponse, LanguageUpdate, PasswordChange
 from app.core.security import verify_password, get_password_hash, create_access_token
 from app.core.dependencies import get_current_user
 from app.config import settings
@@ -92,6 +92,23 @@ async def update_language(
             detail="Supported languages: es, en"
         )
     current_user.language = lang
+    await db.commit()
+    await db.refresh(current_user)
+    return current_user
+
+@router.post("/change-password", response_model=UserResponse)
+async def change_password(
+    payload: PasswordChange,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Change the current user's password after verifying the current one."""
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect"
+        )
+    current_user.password_hash = get_password_hash(payload.new_password)
     await db.commit()
     await db.refresh(current_user)
     return current_user
