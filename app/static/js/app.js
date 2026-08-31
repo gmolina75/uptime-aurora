@@ -745,9 +745,19 @@ function renderMonitorList() {
             <span class="status-dot ${statusInfo.class}"></span>
             <span class="font-semibold text-sm truncate ${isSelected ? 'text-cyan-300' : 'text-gray-200'}">${escapeHtml(m.name)}</span>
           </div>
-          <span class="text-xs font-mono px-1.5 py-0.5 rounded ${statusInfo.bgClass} ${statusInfo.textClass} font-semibold">
-            ${m.last_ping_ms !== null && m.last_ping_ms !== undefined ? `${Math.round(m.last_ping_ms)} ms` : t(statusInfo.label)}
-          </span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-xs font-mono px-1.5 py-0.5 rounded ${statusInfo.bgClass} ${statusInfo.textClass} font-semibold">
+              ${m.last_ping_ms !== null && m.last_ping_ms !== undefined ? `${Math.round(m.last_ping_ms)} ms` : t(statusInfo.label)}
+            </span>
+            <button
+              type="button"
+              title="Details / Detalles"
+              onclick="event.stopPropagation(); selectMonitor(${m.id});"
+              class="p-1.5 rounded-lg text-gray-400 hover:text-cyan-300 hover:bg-gray-700/60 border border-gray-700 transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </button>
+          </div>
         </div>
 
         <div class="flex items-center justify-between text-[11px] text-gray-400 mb-2">
