@@ -202,7 +202,23 @@ function t(str) {
 
 function applyI18n(html) {
   if (state.lang !== "es" || typeof html !== "string") return html;
-  return I18N_ES_ENTRIES.reduce((out, en) => out.split(en).join(I18N_ES[en]), html);
+
+  // Protect code-bearing attributes and element identifiers so the dictionary
+  // replacements never corrupt handler function names (onclick), ids, or labels.
+  const protectedTokens = [];
+  const protect = (match) => {
+    protectedTokens.push(match);
+    return `\u0000${protectedTokens.length - 1}\u0000`;
+  };
+
+  let clean = html;
+  clean = clean.replace(/\s+on(?:click|change|submit|input|load|select)="[^"]*"/g, protect);
+  clean = clean.replace(/\s+id="[^"]*"/g, protect);
+  clean = clean.replace(/\s+for="[^"]*"/g, protect);
+
+  let out = I18N_ES_ENTRIES.reduce((res, en) => res.split(en).join(I18N_ES[en]), clean);
+  out = out.replace(/\u0000(\d+)\u0000/g, (m, idx) => protectedTokens[+idx]);
+  return out;
 }
 
 // --- API Helpers ---
