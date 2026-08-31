@@ -15,7 +15,7 @@ DATABASE_URL = f"sqlite+aiosqlite:///{DB_PATH.as_posix()}"
 
 class Settings(BaseModel):
     app_name: str = "Uptime Aurora"
-    app_version: str = "1.3.3"
+    app_version: str = "1.3.4"
     secret_key: str = os.getenv("SECRET_KEY", "uptime-aurora-insecure-secret-key-change-in-production")
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 days

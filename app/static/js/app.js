@@ -740,7 +740,7 @@ function renderMonitorList() {
 
     return `
       <div
-        onclick="openEditMonitorModal(${m.id})"
+        onclick="selectMonitor(${m.id})"
         class="p-3 rounded-xl cursor-pointer border transition-all duration-150 ${isSelected ? 'bg-gray-800 border-cyan-500 shadow-md' : 'bg-gray-900/60 border-gray-800 hover:bg-gray-800/80 hover:border-gray-700'}"
       >
         <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -754,11 +754,11 @@ function renderMonitorList() {
             </span>
             <button
               type="button"
-              title="Details / Detalles"
-              onclick="event.stopPropagation(); selectMonitor(${m.id});"
+              title="Edit / Editar"
+              onclick="event.stopPropagation(); openEditMonitorModal(${m.id});"
               class="p-1.5 rounded-lg text-gray-400 hover:text-cyan-300 hover:bg-gray-700/60 border border-gray-700 transition"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
             </button>
           </div>
         </div>
