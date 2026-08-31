@@ -737,7 +737,7 @@ function renderMonitorList() {
 
     return `
       <div
-        onclick="selectMonitor(${m.id})"
+        onclick="openEditMonitorModal(${m.id})"
         class="p-3 rounded-xl cursor-pointer border transition-all duration-150 ${isSelected ? 'bg-gray-800 border-cyan-500 shadow-md' : 'bg-gray-900/60 border-gray-800 hover:bg-gray-800/80 hover:border-gray-700'}"
       >
         <div class="flex items-center justify-between gap-2 mb-1.5">
