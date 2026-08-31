@@ -9,6 +9,7 @@ if ($env:PYTHON) { $Python = $env:PYTHON }
 $Port = 3001
 if ($env:PORT) { $Port = [int]$env:PORT }
 $LogFile = Join-Path (Join-Path $Project 'data') 'server.log'
+New-Item -ItemType Directory -Force -Path (Split-Path $LogFile) | Out-Null
 
 Set-Location $Project
 
