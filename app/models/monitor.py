@@ -26,6 +26,7 @@ class Monitor(Base):
     type = Column(String(30), nullable=False, default=MonitorType.HTTP)
     url = Column(String(500), nullable=True)  # URL or Hostname / IP
     port = Column(Integer, nullable=True)
+    protocol = Column(String(4), default="tcp")  # tcp | udp
     keyword = Column(String(255), nullable=True)
     interval = Column(Integer, default=60)  # in seconds
     retry_interval = Column(Integer, default=60)
@@ -43,6 +44,12 @@ class Monitor(Base):
     cert_expiry_days = Column(Integer, nullable=True)
     push_token = Column(String(64), unique=True, index=True, default=lambda: uuid.uuid4().hex)
     description = Column(Text, nullable=True)
+
+    # Time-scheduled monitoring (active hours / days of week)
+    schedule_enabled = Column(Boolean, default=False)
+    schedule_start = Column(Integer, default=0)   # hour 0-23
+    schedule_end = Column(Integer, default=23)    # hour 0-23
+    schedule_days = Column(String(30), default="1,2,3,4,5,6,7")  # 1=Mon..7=Sun
     
     # Track runtime state
     current_retry = Column(Integer, default=0)

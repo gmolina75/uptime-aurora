@@ -4,6 +4,37 @@ from httpx import AsyncClient, ASGITransport
 
 from app.main import app
 from app.database import init_db
+from app.services.scheduler import MonitorScheduler
+
+
+@pytest.mark.asyncio
+async def test_schedule_window_logic():
+    sched = MonitorScheduler()
+
+    # Disabled schedule -> always in window
+    assert sched._in_schedule_window(_FakeMonitor(False, 0, 23, "1,2,3,4,5,6,7")) is True
+
+    # Enabled but today not in selected days -> out of window
+    # Force current isoweekday to something not in the set regardless of when run
+    # by relying on day set that excludes today is not deterministic, so test hours only.
+    # Day exclusion: build a monitor whose days exclude the real current day.
+    import datetime
+    today = datetime.datetime.now().isoweekday()
+    other_days = ",".join(str(d) for d in range(1, 8) if d != today)
+    assert sched._in_schedule_window(_FakeMonitor(True, 0, 23, other_days)) is False
+
+    # Overnight window 22->6: our fake hour below is not directly controllable,
+    # but we can at least verify the method runs for a wide window 0..23.
+    assert sched._in_schedule_window(_FakeMonitor(True, 0, 23, "1,2,3,4,5,6,7")) is True
+
+
+class _FakeMonitor:
+    def __init__(self, enabled, start, end, days):
+        self.schedule_enabled = enabled
+        self.schedule_start = start
+        self.schedule_end = end
+        self.schedule_days = days
+
 
 
 @pytest.mark.asyncio

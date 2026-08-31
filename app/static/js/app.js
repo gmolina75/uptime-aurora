@@ -1129,9 +1129,18 @@ function openMonitorFormModal(monitor) {
         <input type="text" id="m-url" value="${escapeHtml(monitor?.url || '')}" placeholder="https://example.com" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
       </div>
 
-      <div id="m-port-group" class="${mType === 'port' ? '' : 'hidden'}">
-        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Port</label>
-        <input type="number" id="m-port" value="${monitor?.port || 80}" placeholder="80, 443, 3306" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
+      <div id="m-port-group" class="${mType === 'port' ? '' : 'hidden'} grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Port</label>
+          <input type="number" id="m-port" value="${monitor?.port || 80}" placeholder="80, 443, 3306" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Protocol</label>
+          <select id="m-protocol" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200">
+            <option value="tcp" ${(monitor?.protocol || 'tcp') === 'tcp' ? 'selected' : ''}>TCP</option>
+            <option value="udp" ${(monitor?.protocol || 'tcp') === 'udp' ? 'selected' : ''}>UDP</option>
+          </select>
+        </div>
       </div>
 
       <div id="m-keyword-group" class="${mType === 'keyword' ? '' : 'hidden'}">
@@ -1203,6 +1212,37 @@ function openMonitorFormModal(monitor) {
         </div>
       </details>
 
+      <!-- Schedule (monitoring window) -->
+      <details class="bg-gray-900/80 border border-gray-800 rounded-lg p-3 text-sm">
+        <summary class="font-semibold text-gray-300 cursor-pointer">Schedule (Only Monitor During This Window)</summary>
+        <div class="space-y-3 pt-3">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="m-schedule-enabled" ${monitor?.schedule_enabled ? 'checked' : ''} class="rounded bg-gray-800 border-gray-700" />
+            <span class="text-gray-300">Enable time-based monitoring schedule</span>
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Start Hour (24h)</label>
+              <select id="m-schedule-start" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200">
+                ${Array.from({length: 24}, (_, h) => `<option value="${h}" ${(monitor?.schedule_start ?? 0) === h ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">End Hour (24h)</label>
+              <select id="m-schedule-end" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200">
+                ${Array.from({length: 24}, (_, h) => `<option value="${h}" ${(monitor?.schedule_end ?? 23) === h ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1.5">Active Days</label>
+            <div class="flex flex-wrap gap-2" id="m-schedule-days">
+              ${(() => { const sel = new Set((monitor?.schedule_days || "1,2,3,4,5,6,7").split(",").map(s => s.trim())); const names = {1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun"}; return Object.entries(names).map(([v, label]) => `<label class="flex items-center gap-1.5"><input type="checkbox" value="${v}" ${sel.has(v) ? 'checked' : ''} class="rounded bg-gray-800 border-gray-700"><span class="text-gray-300 text-xs">${label}</span></label>`).join(""); })()}
+            </div>
+          </div>
+        </div>
+      </details>
+
       <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-800">
         <button type="button" onclick="closeModal()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-medium rounded-lg">Cancel</button>
         <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-lg shadow-lg">
@@ -1252,12 +1292,19 @@ async function handleSaveMonitor(e, monitorId) {
   const body = document.getElementById("m-body")?.value || null;
   const dns_resolve_type = document.getElementById("m-dns-type")?.value || "A";
   const dns_resolve_server = document.getElementById("m-dns-server")?.value || null;
+  const protocol = document.getElementById("m-protocol")?.value || "tcp";
+  const schedule_enabled = !!document.getElementById("m-schedule-enabled")?.checked;
+  const schedule_start = parseInt(document.getElementById("m-schedule-start")?.value ?? "0", 10) || 0;
+  const schedule_end = parseInt(document.getElementById("m-schedule-end")?.value ?? "23", 10) || 0;
+  const schedule_days = Array.from(document.querySelectorAll('#m-schedule-days input[type="checkbox"]:checked'))
+    .map(cb => cb.value).join(",") || "1,2,3,4,5,6,7";
 
   const payload = {
     name,
     type,
     url,
     port,
+    protocol,
     keyword,
     interval,
     retry_interval: interval,
@@ -1268,7 +1315,11 @@ async function handleSaveMonitor(e, monitorId) {
     headers,
     body,
     dns_resolve_type,
-    dns_resolve_server
+    dns_resolve_server,
+    schedule_enabled,
+    schedule_start,
+    schedule_end,
+    schedule_days
   };
 
   try {

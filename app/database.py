@@ -33,13 +33,33 @@ async def init_db():
         await conn.execute(sqlalchemy_text("PRAGMA foreign_keys = ON;"))
         await conn.execute(sqlalchemy_text("PRAGMA journal_mode = WAL;"))
         await conn.run_sync(Base.metadata.create_all)
-        # Lightweight migration: add users.language to existing databases
+        # Lightweight migrations for existing databases
         await _migrate_users_language(conn)
+        await _migrate_monitors_protocol(conn)
+        await _migrate_monitors_schedule(conn)
 
 
 async def _migrate_users_language(conn):
     columns = [row[1] for row in (await conn.execute(sqlalchemy_text("PRAGMA table_info(users)"))).fetchall()]
     if columns and "language" not in columns:
         await conn.execute(sqlalchemy_text("ALTER TABLE users ADD COLUMN language VARCHAR(10) DEFAULT 'es'"))
+
+
+async def _migrate_monitors_protocol(conn):
+    columns = [row[1] for row in (await conn.execute(sqlalchemy_text("PRAGMA table_info(monitors)"))).fetchall()]
+    if columns and "protocol" not in columns:
+        await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN protocol VARCHAR(4) DEFAULT 'tcp'"))
+
+
+async def _migrate_monitors_schedule(conn):
+    columns = [row[1] for row in (await conn.execute(sqlalchemy_text("PRAGMA table_info(monitors)"))).fetchall()]
+    if columns and "schedule_enabled" not in columns:
+        await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN schedule_enabled BOOLEAN DEFAULT 0"))
+    if columns and "schedule_start" not in columns:
+        await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN schedule_start INTEGER DEFAULT 0"))
+    if columns and "schedule_end" not in columns:
+        await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN schedule_end INTEGER DEFAULT 23"))
+    if columns and "schedule_days" not in columns:
+        await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN schedule_days VARCHAR(30) DEFAULT '1,2,3,4,5,6,7'"))
 
 from sqlalchemy import text as sqlalchemy_text

@@ -8,6 +8,7 @@ class MonitorBase(BaseModel):
     type: str = Field(default="http")  # http, port, ping, dns, keyword, push
     url: Optional[str] = None
     port: Optional[int] = None
+    protocol: str = Field(default="tcp")  # tcp | udp (only for type=port)
     keyword: Optional[str] = None
     interval: int = Field(default=60, ge=10, le=86400)
     retry_interval: int = Field(default=60, ge=10, le=86400)
@@ -22,6 +23,10 @@ class MonitorBase(BaseModel):
     dns_resolve_server: Optional[str] = None
     check_cert: bool = True
     description: Optional[str] = None
+    schedule_enabled: bool = False
+    schedule_start: int = Field(default=0, ge=0, le=23)
+    schedule_end: int = Field(default=23, ge=0, le=23)
+    schedule_days: str = Field(default="1,2,3,4,5,6,7", max_length=30)
 
 class MonitorCreate(MonitorBase):
     pass
@@ -31,6 +36,7 @@ class MonitorUpdate(BaseModel):
     type: Optional[str] = None
     url: Optional[str] = None
     port: Optional[int] = None
+    protocol: Optional[str] = None
     keyword: Optional[str] = None
     interval: Optional[int] = None
     retry_interval: Optional[int] = None
@@ -45,6 +51,10 @@ class MonitorUpdate(BaseModel):
     dns_resolve_server: Optional[str] = None
     check_cert: Optional[bool] = None
     description: Optional[str] = None
+    schedule_enabled: Optional[bool] = None
+    schedule_start: Optional[int] = None
+    schedule_end: Optional[int] = None
+    schedule_days: Optional[str] = None
 
 class MonitorResponse(MonitorBase):
     model_config = ConfigDict(from_attributes=True)

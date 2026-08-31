@@ -170,6 +170,61 @@ class CheckerService:
             return False, resp_time_ms, f"Port {port} Closed: {str(e)}"
 
     @staticmethod
+    async def check_udp(host: str, port: int, timeout_seconds: int = 15) -> Tuple[bool, float, str]:
+        """
+        Check UDP Port availability.
+
+        UDP is connectionless, so "open" means we did NOT receive an ICMP
+        Port Unreachable response after sending a small datagram within the
+        timeout. If the service replies with any data, we treat it as open.
+
+        Returns: (is_up, response_time_ms, message)
+        """
+        clean_host = host.replace("http://", "").replace("https://", "").split("/")[0].split(":")[0]
+        start_time = time.perf_counter()
+
+        loop = asyncio.get_running_loop()
+        received = asyncio.Event()
+        error = {"msg": ""}
+
+        class _UDPProtocol(asyncio.DatagramProtocol):
+            def datagram_received(self, data, addr):
+                received.set()
+                self.data = data
+            def error_received(self, exc):
+                error["msg"] = str(exc)
+                received.set()
+
+        transport = None
+        try:
+            transport, _ = await asyncio.wait_for(
+                loop.create_datagram_endpoint(_UDPProtocol, remote_addr=(clean_host, port)),
+                timeout=timeout_seconds
+            )
+            transport.sendto(b"uptime-aurora-probe")
+
+            try:
+                await asyncio.wait_for(received.wait(), timeout=timeout_seconds)
+            except asyncio.TimeoutError:
+                resp_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
+                # No ICMP unreachable and no reply -> assume the UDP port is reachable/open
+                return True, resp_time_ms, f"UDP Port {port} Open (no error)"
+
+            resp_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
+            if error["msg"]:
+                return False, resp_time_ms, f"UDP Port {port} Closed: {error['msg']}"
+            return True, resp_time_ms, f"UDP Port {port} Responded"
+        except asyncio.TimeoutError:
+            resp_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
+            return False, resp_time_ms, f"UDP Port {port} Timeout after {timeout_seconds}s"
+        except Exception as e:
+            resp_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
+            return False, resp_time_ms, f"UDP Port {port} Closed: {str(e)}"
+        finally:
+            if transport is not None:
+                transport.close()
+
+    @staticmethod
     async def check_ping(host: str, timeout_seconds: int = 5) -> Tuple[bool, float, str]:
         """
         Check network ping (ICMP / System ping / Socket fallback).

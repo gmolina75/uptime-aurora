@@ -71,6 +71,34 @@ class MonitorScheduler:
         """Perform an immediate check for a monitor and return the result."""
         return await self._execute_check(monitor_id)
 
+    @staticmethod
+    def _in_schedule_window(monitor) -> bool:
+        """Return True if the current time falls inside the monitor's schedule."""
+        if not monitor.schedule_enabled:
+            return True
+
+        now_local = datetime.now()
+        current_day = now_local.isoweekday()  # 1=Mon ... 7=Sun
+
+        try:
+            days = [int(d.strip()) for d in (monitor.schedule_days or "1,2,3,4,5,6,7").split(",") if d.strip() != ""]
+        except ValueError:
+            days = [1, 2, 3, 4, 5, 6, 7]
+
+        if current_day not in days:
+            return False
+
+        start = monitor.schedule_start
+        end = monitor.schedule_end
+        if start is None or end is None:
+            return True
+
+        hour = now_local.hour
+        # Overnight window (e.g. 22:00 -> 06:00)
+        if start > end:
+            return hour >= start or hour <= end
+        return start <= hour <= end
+
     async def _monitor_loop(self, monitor_id: int):
         """Background loop for an individual monitor."""
         try:
@@ -84,6 +112,12 @@ class MonitorScheduler:
 
                         interval = monitor.interval if monitor.interval and monitor.interval >= 5 else 60
                         retry_interval = monitor.retry_interval if monitor.retry_interval and monitor.retry_interval >= 5 else interval
+
+                        # Time-scheduled monitoring: skip the check (no alerts)
+                        # when outside the configured active window.
+                        if not self._in_schedule_window(monitor):
+                            await asyncio.sleep(interval)
+                            continue
 
                     # Execute check
                     result = await self._execute_check(monitor_id)
@@ -150,11 +184,18 @@ class MonitorScheduler:
             elif monitor.type == MonitorType.PORT:
                 host = monitor.url or "localhost"
                 port = monitor.port or 80
-                is_up, ping_ms, msg = await CheckerService.check_port(
-                    host=host,
-                    port=port,
-                    timeout_seconds=monitor.timeout or 15,
-                )
+                if (monitor.protocol or "tcp").lower() == "udp":
+                    is_up, ping_ms, msg = await CheckerService.check_udp(
+                        host=host,
+                        port=port,
+                        timeout_seconds=monitor.timeout or 15,
+                    )
+                else:
+                    is_up, ping_ms, msg = await CheckerService.check_port(
+                        host=host,
+                        port=port,
+                        timeout_seconds=monitor.timeout or 15,
+                    )
 
             elif monitor.type == MonitorType.PING:
                 host = monitor.url or "localhost"

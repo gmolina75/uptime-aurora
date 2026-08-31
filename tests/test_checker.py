@@ -25,6 +25,14 @@ async def test_check_port():
     assert isinstance(msg, str)
 
 @pytest.mark.asyncio
+async def test_check_udp():
+    # Sending a datagram to a closed UDP port should return a result without error.
+    is_up, ping_ms, msg = await CheckerService.check_udp("127.0.0.1", 59999, timeout_seconds=1)
+    assert isinstance(is_up, bool)
+    assert isinstance(ping_ms, float)
+    assert isinstance(msg, str)
+
+@pytest.mark.asyncio
 async def test_check_dns():
     # Test DNS query for google.com
     is_up, ping_ms, msg = await CheckerService.check_dns("google.com", "A", timeout_seconds=5)
