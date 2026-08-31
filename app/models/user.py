@@ -9,6 +9,6 @@ class User(Base):
     username = Column(String(50), unique=True, index=True, nullable=False)
     password_hash = Column(String(255), nullable=False)
     is_active = Column(Boolean, default=True)
-    is_admin = Column(Boolean, default=True)
+    is_admin = Column(Boolean, default=False)
     language = Column(String(10), default="es")  # es | en
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

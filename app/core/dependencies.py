@@ -50,6 +50,17 @@ async def get_current_user(
         
     return user
 
+async def get_current_admin(
+    current_user: User = Depends(get_current_user)
+) -> User:
+    """Dependency to restrict an endpoint to administrators only."""
+    if not current_user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator privileges required",
+        )
+    return current_user
+
 async def get_optional_user(
     token: Optional[str] = Depends(oauth2_scheme),
     db: AsyncSession = Depends(get_db)

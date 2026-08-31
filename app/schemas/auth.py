@@ -35,3 +35,14 @@ class LanguageUpdate(BaseModel):
 class PasswordChange(BaseModel):
     current_password: str = Field(..., min_length=6, max_length=100)
     new_password: str = Field(..., min_length=6, max_length=100)
+
+class AdminUserCreate(BaseModel):
+    username: str = Field(..., min_length=3, max_length=50)
+    password: str = Field(..., min_length=6, max_length=100)
+    is_admin: bool = False
+    is_active: bool = True
+
+class AdminUserUpdate(BaseModel):
+    password: Optional[str] = Field(None, min_length=6, max_length=100)
+    is_admin: Optional[bool] = None
+    is_active: Optional[bool] = None

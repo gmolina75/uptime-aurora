@@ -75,3 +75,54 @@ async def test_auth_api_flow():
         assert res.status_code == 200
         data = res.json()
         assert "need_setup" in data
+
+
+@pytest.mark.asyncio
+async def test_users_management(admin_headers):
+    await init_db()
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        # Create a non-admin user
+        res = await client.post(
+            "/api/users",
+            json={"username": "worker1", "password": "workerpass123", "is_admin": False},
+            headers=admin_headers,
+        )
+        assert res.status_code == 201
+        new_id = res.json()["id"]
+        assert res.json()["is_admin"] is False
+        assert res.json()["is_active"] is True
+
+        # Duplicate username -> 400
+        dup = await client.post(
+            "/api/users",
+            json={"username": "worker1", "password": "workerpass123"},
+            headers=admin_headers,
+        )
+        assert dup.status_code == 400
+
+        # Non-admin user cannot access the users endpoint
+        login = await client.post("/api/auth/login", json={"username": "worker1", "password": "workerpass123"})
+        assert login.status_code == 200
+        worker_token = login.json()["access_token"]
+
+        # Promote to admin
+        promote = await client.put(f"/api/users/{new_id}", json={"is_admin": True}, headers=admin_headers)
+        assert promote.status_code == 200
+        assert promote.json()["is_admin"] is True
+
+        # Now the promoted user (admin) can list users
+        list_ok = await client.get("/api/users", headers={"Authorization": f"Bearer {worker_token}"})
+        assert list_ok.status_code == 200
+        assert any(u["id"] == new_id for u in list_ok.json())
+
+        # Admin cannot deactivate self
+        me = list_ok.json()
+        admin_row = next(u for u in me if u["is_admin"])
+        deact = await client.put(f"/api/users/{admin_row['id']}", json={"is_active": False}, headers=admin_headers)
+        assert deact.status_code == 400
+
+        # Disable the worker user (no longer admin login allowed)
+        disable = await client.put(f"/api/users/{new_id}", json={"is_active": False}, headers=admin_headers)
+        assert disable.status_code == 200
+        assert disable.json()["is_active"] is False

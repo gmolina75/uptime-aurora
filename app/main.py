@@ -19,6 +19,7 @@ from app.api import (
     status_pages,
     incidents,
     settings as settings_api,
+    users,
     ws
 )
 
@@ -88,6 +89,7 @@ app.include_router(notifications.router)
 app.include_router(status_pages.router)
 app.include_router(incidents.router)
 app.include_router(settings_api.router)
+app.include_router(users.router)
 app.include_router(ws.router)
 
 # Web Page Routes

@@ -1810,6 +1810,15 @@ async function openSettingsModal() {
           </form>
         </div>
 
+        <!-- User Management (admin only) -->
+        ${state.user && state.user.is_admin ? `
+        <div class="p-4 bg-gray-900 border border-gray-800 rounded-xl space-y-3">
+          <h4 class="font-bold text-sm text-gray-200">User Management</h4>
+          <p class="text-xs text-gray-400">Create and manage user accounts, roles, and access.</p>
+          <button onclick="openUsersModal()" class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg">Manage Users</button>
+        </div>
+        ` : ''}
+
         <!-- System Info -->
         <div class="p-4 bg-gray-900 border border-gray-800 rounded-xl text-xs space-y-1 text-gray-400">
           <div class="flex justify-between"><span>Version:</span> <span class="font-mono text-cyan-400">v${data.app_version}</span></div>
@@ -1875,6 +1884,93 @@ async function changePassword(e) {
     });
     showToast("Password updated successfully", "success");
     closeModal();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function openUsersModal() {
+  try {
+    const users = await apiCall("/api/users");
+    openModal(`
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-white">User Management</h3>
+        <button onclick="closeModal()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold rounded-lg">Close</button>
+      </div>
+
+      <form id="new-user-form" onsubmit="saveNewUser(event)" class="p-3 bg-gray-900 border border-gray-800 rounded-xl space-y-2 mb-4">
+        <h4 class="font-bold text-sm text-cyan-300">Create New User</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input type="text" id="nu-username" required minlength="3" placeholder="Username" class="px-3 py-2 bg-gray-800 border border-gray-700 rounded text-sm text-gray-200" />
+          <input type="password" id="nu-password" required minlength="6" placeholder="Password (min 6)" class="px-3 py-2 bg-gray-800 border border-gray-700 rounded text-sm text-gray-200" />
+        </div>
+        <div class="flex items-center gap-4 text-xs text-gray-300">
+          <label class="flex items-center gap-1.5"><input type="checkbox" id="nu-admin" class="rounded bg-gray-800 border-gray-700"> Admin</label>
+          <label class="flex items-center gap-1.5"><input type="checkbox" id="nu-active" checked class="rounded bg-gray-800 border-gray-700"> Active</label>
+          <button type="submit" class="ml-auto px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg">Create</button>
+        </div>
+      </form>
+
+      <div class="space-y-2 max-h-80 overflow-y-auto">
+        ${users.map(u => {
+          const isMe = state.user && state.user.id === u.id;
+          return `
+          <div class="p-3 bg-gray-900 border border-gray-800 rounded-xl flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-sm text-gray-200 truncate">${escapeHtml(u.username)}</span>
+                ${u.is_admin ? '<span class="px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 text-[10px] uppercase font-mono">Admin</span>' : ''}
+                ${!u.is_active ? '<span class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 text-[10px] uppercase font-mono">Disabled</span>' : ''}
+                ${isMe ? '<span class="px-2 py-0.5 rounded bg-gray-800 text-gray-400 text-[10px] uppercase font-mono">You</span>' : ''}
+              </div>
+              <p class="text-xs text-gray-400 mt-0.5">${escapeHtml(u.username)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${!isMe ? `
+                <button onclick="toggleUserStatus(${u.id}, ${!u.is_active})" class="px-2.5 py-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs rounded border border-gray-700">${u.is_active ? 'Disable' : 'Enable'}</button>
+                <button onclick="toggleUserAdmin(${u.id}, ${!u.is_admin})" class="px-2.5 py-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs rounded border border-gray-700">${u.is_admin ? 'Revoke Admin' : 'Make Admin'}</button>
+              ` : '<span class="text-[11px] text-gray-500">—</span>'}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    `);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function saveNewUser(e) {
+  e.preventDefault();
+  const username = document.getElementById("nu-username").value.trim();
+  const password = document.getElementById("nu-password").value;
+  const is_admin = !!document.getElementById("nu-admin").checked;
+  const is_active = !!document.getElementById("nu-active").checked;
+
+  try {
+    await apiCall("/api/users", "POST", { username, password, is_admin, is_active });
+    showToast("User created successfully", "success");
+    openUsersModal();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function toggleUserStatus(id, active) {
+  try {
+    await apiCall(`/api/users/${id}`, "PUT", { is_active: active });
+    showToast("User updated", "success");
+    openUsersModal();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function toggleUserAdmin(id, is_admin) {
+  try {
+    await apiCall(`/api/users/${id}`, "PUT", { is_admin });
+    showToast("User updated", "success");
+    openUsersModal();
   } catch (err) {
     showToast(err.message, "error");
   }
