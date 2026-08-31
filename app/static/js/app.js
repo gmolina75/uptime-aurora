@@ -16,11 +16,191 @@ const state = {
   ws: null,
   wsConnected: false,
   chartInstance: null,
-  theme: localStorage.getItem("uptime_aurora_theme") || "dark"
+  theme: localStorage.getItem("uptime_aurora_theme") || "dark",
+  lang: localStorage.getItem("uptime_aurora_lang") || "es"
 };
 
 // Initialize Theme
 document.documentElement.setAttribute("data-theme", state.theme);
+
+// --- Internacionalización (es | en) ---
+// The app source is English; Spanish mode swaps the visible labels.
+const I18N_ES = {
+  "Next-Gen Python Monitoring": "Monitoreo Python de Nueva Generación",
+  "Live": "En vivo",
+  "Connecting": "Conectando",
+  "Connecting...": "Conectando...",
+  "Add New Monitor": "Agregar Nuevo Monitor",
+  "Status Pages": "Páginas de Estado",
+  "Notifications": "Notificaciones",
+  "Settings & Backup": "Ajustes y Respaldo",
+  "Sign Out": "Cerrar sesión",
+  "Search monitors...": "Buscar monitores...",
+  "All": "Todos",
+  "Up": "Activo",
+  "Down": "Caído",
+  "Paused": "Pausado",
+  "No monitors found.": "No se encontraron monitores.",
+  "Sign in to manage your monitors": "Inicia sesión para gestionar tus monitores",
+  "Username": "Usuario",
+  "Password": "Contraseña",
+  "Sign In": "Iniciar sesión",
+  "Welcome to Uptime Aurora": "Bienvenido a Uptime Aurora",
+  "Create your master administrator account": "Crea tu cuenta de administrador principal",
+  "Admin Username": "Usuario administrador",
+  "Confirm Password": "Confirmar contraseña",
+  "Create Account & Get Started": "Crear cuenta y comenzar",
+  "Welcome back": "Bienvenido de nuevo",
+  "Invalid credentials": "Credenciales inválidas",
+  "Setup failed": "Error al configurar",
+  "Passwords do not match": "Las contraseñas no coinciden",
+  "Admin account created successfully!": "¡Cuenta de administrador creada con éxito!",
+  "No Monitor Selected": "Ningún monitor seleccionado",
+  "Select a monitor from the left sidebar or create a new monitor to start tracking availability.": "Selecciona un monitor de la barra lateral o crea uno nuevo para comenzar a monitorear disponibilidad.",
+  "Add Your First Monitor": "Agregar tu primer monitor",
+  "Check Interval: ": "Intervalo de verificación: ",
+  "Host: ": "Equipo: ",
+  "Check Now": "Verificar ahora",
+  "Resume": "Reanudar",
+  "Pause": "Pausar",
+  "Edit": "Editar",
+  "Delete Monitor": "Eliminar monitor",
+  "Push URL (Heartbeat Endpoint)": "URL Push (Endpoint de heartbeat)",
+  "Ping this URL via cron or curl to keep service UP": "Haz ping a esta URL vía cron o curl para mantener el servicio activo",
+  "Copy URL": "Copiar URL",
+  "Uptime (24h)": "Disponibilidad (24h)",
+  "Uptime (30d)": "Disponibilidad (30d)",
+  "Avg Response (24h)": "Respuesta promedio (24h)",
+  "SSL Certificate": "Certificado SSL",
+  "Days": "Días",
+  "Recent Checks (Last 60 Heartbeats)": "Verificaciones recientes (últimos 60 heartbeats)",
+  "Total Checks: ": "Total de verificaciones: ",
+  "Response Time History (ms)": "Historial de tiempo de respuesta (ms)",
+  "Response Time (ms)": "Tiempo de respuesta (ms)",
+  "Response: ": "Respuesta: ",
+  "Running check...": "Ejecutando verificación...",
+  "Check finished: ": "Verificación finalizada: ",
+  "Monitor paused": "Monitor pausado",
+  "Monitor resumed": "Monitor reanudado",
+  "Monitor deleted": "Monitor eliminado",
+  "Are you sure you want to permanently delete this monitor and its heartbeats?": "¿Seguro que deseas eliminar permanentemente este monitor y sus heartbeats?",
+  "Push URL copied to clipboard!": "¡URL Push copiada al portapapeles!",
+  "Edit Monitor": "Editar monitor",
+  "Monitor Type": "Tipo de monitor",
+  "TCP Port": "Puerto TCP",
+  "Ping (ICMP/Socket)": "Ping (ICMP/Socket)",
+  "DNS Resolution": "Resolución DNS",
+  "Keyword Search (HTTP)": "Búsqueda por palabra clave (HTTP)",
+  "Push (Heartbeat Inverso)": "Push (Heartbeat inverso)",
+  "Friendly Name": "Nombre amigable",
+  "URL / Hostname": "URL / Hostname",
+  "Hostname / IP": "Hostname / IP",
+  "Port": "Puerto",
+  "Keyword to Match": "Palabra clave a buscar",
+  "Record Type": "Tipo de registro",
+  "Custom DNS Server (Optional)": "Servidor DNS personalizado (opcional)",
+  "Interval (Sec)": "Intervalo (seg)",
+  "Retries": "Reintentos",
+  "Timeout (Sec)": "Tiempo de espera (seg)",
+  "Advanced Options (HTTP Method, Headers, Status Codes)": "Opciones avanzadas (método HTTP, headers, códigos de estado)",
+  "HTTP Method": "Método HTTP",
+  "Accepted Status Codes": "Códigos de estado aceptados",
+  "Headers (JSON)": "Headers (JSON)",
+  "Request Body": "Cuerpo de la petición",
+  "Cancel": "Cancelar",
+  "Save Changes": "Guardar cambios",
+  "Create Monitor": "Crear monitor",
+  "Monitor updated successfully": "Monitor actualizado con éxito",
+  "Monitor created successfully": "Monitor creado con éxito",
+  "Notification Channels": "Canales de notificación",
+  "+ Add Channel": "+ Agregar canal",
+  "No notification channels set up yet. Add Discord, Telegram, Slack, Webhook, or SMTP.": "Aún no hay canales de notificación configurados. Agrega Discord, Telegram, Slack, Webhook o SMTP.",
+  "Applied to all monitors": "Aplicado a todos los monitores",
+  "Custom": "Personalizado",
+  "Test": "Probar",
+  "Add Notification Channel": "Agregar canal de notificación",
+"Notification Type": "Tipo de notificación",
+  "Generic Webhook (HTTP POST)": "Webhook genérico (POST HTTP)",
+  "Webhook URL": "URL del webhook",
+  "Bot Token (from @BotFather)": "Token del bot (de @BotFather)",
+  "Chat ID or @channel": "Chat ID o @canal",
+  "Auto-detect Chat ID": "Detectar Chat ID",
+  "Send a message or /start to your bot in Telegram, then click Auto-detect.": "Envía un mensaje o /start a tu bot en Telegram y luego haz clic en Detectar.",
+  "Message Thread ID (Optional for Forum Topics)": "Message Thread ID (opcional para temas de foro)",
+  "SMTP Host": "Servidor SMTP",
+  "Username / From": "Usuario / Remitente",
+  "To Email": "Correo destinatario",
+  "Back": "Volver",
+  "Save Channel": "Guardar canal",
+  "Notification channel saved": "Canal de notificación guardado",
+  "Please enter your Telegram Bot Token first": "Ingresa primero el token de tu bot de Telegram",
+  "Fetching Telegram updates...": "Obteniendo actualizaciones de Telegram...",
+  "No recent chats found. Send /start to your bot in Telegram first!": "No se encontraron chats recientes. ¡Envía /start a tu bot en Telegram primero!",
+  "Click a chat to auto-fill ID:": "Haz clic en un chat para autocompletar el ID:",
+  "Found": "Se encontraron",
+  "chat(s)": "chat(s)",
+  "Test notification sent successfully!": "¡Notificación de prueba enviada con éxito!",
+  "Test failed: ": "Prueba fallida: ",
+  "Sending test notification...": "Enviando notificación de prueba...",
+  "Channel deleted": "Canal eliminado",
+  "Delete this notification channel?": "¿Eliminar este canal de notificación?",
+  "Selected Chat ID: ": "Chat ID seleccionado: ",
+  "Public Status Pages": "Páginas de estado públicas",
+  "+ New Status Page": "+ Nueva página de estado",
+  "No status pages yet. Create a public status page for your users.": "Aún no hay páginas de estado. Crea una página de estado pública para tus usuarios.",
+  "Public uptime status": "Estado de disponibilidad público",
+  "View Page": "Ver página",
+  "Create Status Page": "Crear página de estado",
+  "URL Slug": "Slug de URL",
+  "Page Title": "Título de la página",
+  "Description (Optional)": "Descripción (opcional)",
+  "Theme": "Tema",
+  "Dark Theme": "Tema oscuro",
+  "Light Theme": "Tema claro",
+  "Create Page": "Crear página",
+  "Status Page created successfully!": "¡Página de estado creada con éxito!",
+  "Status page deleted": "Página de estado eliminada",
+  "Delete this status page?": "¿Eliminar esta página de estado?",
+  "Appearance": "Apariencia",
+  "Dashboard Theme": "Tema del panel",
+  "🌙 Dark Mode": "🌙 Modo oscuro",
+  "☀️ Light Mode": "☀️ Modo claro",
+  "Backup & Restore": "Respaldo y restauración",
+  "Export or import your monitors, notifications, and status pages configuration.": "Exporta o importa la configuración de monitores, notificaciones y páginas de estado.",
+  "Export JSON Backup": "Exportar respaldo JSON",
+  "Import JSON Backup": "Importar respaldo JSON",
+  "Version:": "Versión:",
+  "Engine:": "Motor:",
+  "FastAPI + Asyncio Engine": "Motor FastAPI + Asyncio",
+  "Database:": "Base de datos:",
+  "SQLite (WAL Mode)": "SQLite (modo WAL)",
+  "Importing backup...": "Importando respaldo...",
+  "Backup imported successfully!": "¡Respaldo importado con éxito!",
+  "Service": "Servicio",
+  "is now": "ahora está",
+  "UP 🟢": "ACTIVO 🟢",
+  "DOWN 🔴": "CAÍDO 🔴",
+  "UP": "ACTIVO",
+  "DOWN": "CAÍDO",
+  "PENDING": "PENDIENTE",
+  "PAUSED": "PAUSADO",
+  "UNKNOWN": "DESCONOCIDO",
+  "Response: ": "Respuesta: ",
+  "Language": "Idioma",
+  "Language:": "Idioma:"
+};
+
+const I18N_ES_ENTRIES = Object.keys(I18N_ES).sort((a, b) => b.length - a.length);
+
+function t(str) {
+  if (state.lang !== "es" || !str) return str;
+  return I18N_ES[str] || str;
+}
+
+function applyI18n(html) {
+  if (state.lang !== "es" || typeof html !== "string") return html;
+  return I18N_ES_ENTRIES.reduce((out, en) => out.split(en).join(I18N_ES[en]), html);
+}
 
 // --- API Helpers ---
 async function apiCall(endpoint, method = "GET", body = null, isFormData = false) {
@@ -69,7 +249,7 @@ function showToast(message, type = "info") {
 
   const toast = document.createElement("div");
   toast.className = `px-4 py-3 rounded-lg shadow-lg flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-  toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+  toast.innerHTML = `<span>${escapeHtml(t(message))}</span>`;
   container.appendChild(toast);
 
   setTimeout(() => {
@@ -128,9 +308,9 @@ function updateWsBadge() {
   const badge = document.getElementById("ws-status-badge");
   if (badge) {
     if (state.wsConnected) {
-      badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span> <span class="text-xs text-emerald-400 font-medium">Live</span>`;
+      badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span> <span class="text-xs text-emerald-400 font-medium">${t('Live')}</span>`;
     } else {
-      badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> <span class="text-xs text-rose-400 font-medium">Connecting...</span>`;
+      badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> <span class="text-xs text-rose-400 font-medium">${t('Connecting...')}</span>`;
     }
   }
 }
@@ -158,7 +338,7 @@ function handleWsEvent(eventType, data) {
     }
   } else if (eventType === "status_change") {
     const isUp = data.new_status === 1;
-    showToast(`Service ${data.monitor_name} is now ${isUp ? 'UP 🟢' : 'DOWN 🔴'}`, isUp ? 'success' : 'error');
+    showToast(`${t('Service')} ${data.monitor_name} ${t('is now')} ${isUp ? t('UP 🟢') : t('DOWN 🔴')}`, isUp ? 'success' : 'error');
     loadMonitors();
   } else if (["monitor_created", "monitor_updated", "monitor_deleted", "monitor_paused", "monitor_resumed"].includes(eventType)) {
     loadMonitors();
@@ -242,7 +422,11 @@ function renderApp() {
     return;
   }
 
-  appContainer.innerHTML = `
+  if (state.user && state.user.language) {
+    state.lang = state.user.language === "en" ? "en" : "es";
+  }
+
+  appContainer.innerHTML = applyI18n(`
     <!-- Top Navigation Bar -->
     <header class="glass-panel rounded-none border-t-0 border-x-0 px-6 py-3 flex items-center justify-between sticky top-0 z-30 shadow-md">
       <div class="flex items-center gap-3">
@@ -279,6 +463,11 @@ function renderApp() {
           <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
           Notifications
         </button>
+
+        <select id="lang-select" onchange="setLanguage(this.value)" class="px-2.5 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-medium rounded-lg border border-gray-700 transition cursor-pointer" title="${t('Language')}">
+          <option value="es" ${state.lang === 'es' ? 'selected' : ''}>Español</option>
+          <option value="en" ${state.lang === 'en' ? 'selected' : ''}>English</option>
+        </select>
 
         <button onclick="openSettingsModal()" class="p-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg border border-gray-700 transition" title="Settings & Backup">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
@@ -326,7 +515,7 @@ function renderApp() {
         <!-- Loaded dynamically -->
       </main>
     </div>
-  `;
+  `);
 
   initWebSocket();
   loadMonitors();
@@ -349,7 +538,7 @@ async function renderAuthScreen() {
   }
 
   // Render Login Screen
-  appContainer.innerHTML = `
+  appContainer.innerHTML = applyI18n(`
     <div class="min-h-screen flex items-center justify-center p-4">
       <div class="w-full max-w-md glass-panel p-8 shadow-2xl border border-gray-800">
         <div class="text-center mb-8">
@@ -379,14 +568,14 @@ async function renderAuthScreen() {
         </form>
       </div>
     </div>
-  `;
+  `);
 }
 
 function renderSetupWizard() {
   const appContainer = document.getElementById("app");
   if (!appContainer) return;
 
-  appContainer.innerHTML = `
+  appContainer.innerHTML = applyI18n(`
     <div class="min-h-screen flex items-center justify-center p-4">
       <div class="w-full max-w-md glass-panel p-8 shadow-2xl border border-gray-800">
         <div class="text-center mb-6">
@@ -421,7 +610,7 @@ function renderSetupWizard() {
         </form>
       </div>
     </div>
-  `;
+  `);
 }
 
 async function handleLogin(e) {
@@ -433,8 +622,10 @@ async function handleLogin(e) {
     const data = await apiCall("/api/auth/login", "POST", { username, password });
     state.token = data.access_token;
     state.user = data.user;
+    state.lang = data.user.language === "en" ? "en" : "es";
     localStorage.setItem("uptime_aurora_token", data.access_token);
-    showToast(`Welcome back, ${data.user.username}!`, "success");
+    localStorage.setItem("uptime_aurora_lang", state.lang);
+    showToast(`${t('Welcome back')}, ${data.user.username}!`, "success");
     renderApp();
   } catch (err) {
     showToast(err.message || "Invalid credentials", "error");
@@ -456,7 +647,9 @@ async function handleSetup(e) {
     const data = await apiCall("/api/auth/setup", "POST", { username, password });
     state.token = data.access_token;
     state.user = data.user;
+    state.lang = data.user.language === "en" ? "en" : "es";
     localStorage.setItem("uptime_aurora_token", data.access_token);
+    localStorage.setItem("uptime_aurora_lang", state.lang);
     showToast("Admin account created successfully!", "success");
     renderApp();
   } catch (err) {
@@ -509,16 +702,16 @@ function renderMonitorList() {
   });
 
   if (filtered.length === 0) {
-    container.innerHTML = `
+    container.innerHTML = applyI18n(`
       <div class="text-center py-10 px-4 text-gray-500 text-sm">
         <svg class="w-10 h-10 mx-auto mb-2 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         No monitors found.
       </div>
-    `;
+    `);
     return;
   }
 
-  container.innerHTML = filtered.map(m => {
+  container.innerHTML = applyI18n(filtered.map(m => {
     const isSelected = m.id === state.selectedMonitorId;
     const statusInfo = getStatusInfo(m.status);
     const recentHbs = m.recent_heartbeats ? m.recent_heartbeats.slice(-25) : [];
@@ -534,7 +727,7 @@ function renderMonitorList() {
             <span class="font-semibold text-sm truncate ${isSelected ? 'text-cyan-300' : 'text-gray-200'}">${escapeHtml(m.name)}</span>
           </div>
           <span class="text-xs font-mono px-1.5 py-0.5 rounded ${statusInfo.bgClass} ${statusInfo.textClass} font-semibold">
-            ${m.last_ping_ms !== null && m.last_ping_ms !== undefined ? `${Math.round(m.last_ping_ms)} ms` : statusInfo.label}
+            ${m.last_ping_ms !== null && m.last_ping_ms !== undefined ? `${Math.round(m.last_ping_ms)} ms` : t(statusInfo.label)}
           </span>
         </div>
 
@@ -549,7 +742,7 @@ function renderMonitorList() {
         </div>
       </div>
     `;
-  }).join("");
+  }).join(""));
 }
 
 function renderMiniHeartbeats(hbs) {
@@ -574,7 +767,7 @@ function renderMonitorDetails(data) {
   if (!container) return;
 
   if (!data) {
-    container.innerHTML = `
+    container.innerHTML = applyI18n(`
       <div class="h-full flex flex-col items-center justify-center text-center p-8 text-gray-500">
         <div class="w-16 h-16 rounded-2xl bg-gray-800 flex items-center justify-center text-gray-400 mb-4">
           <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
@@ -585,7 +778,7 @@ function renderMonitorDetails(data) {
           Add Your First Monitor
         </button>
       </div>
-    `;
+    `);
     return;
   }
 
@@ -593,7 +786,7 @@ function renderMonitorDetails(data) {
   const isPaused = data.status === 3 || !data.active;
   const hbs = data.heartbeats || [];
 
-  container.innerHTML = `
+  container.innerHTML = applyI18n(`
     <!-- Top Header & Actions -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-gray-800">
       <div>
@@ -601,7 +794,7 @@ function renderMonitorDetails(data) {
           <span class="status-dot ${statusInfo.class} scale-125"></span>
           <h2 class="text-2xl font-extrabold text-white">${escapeHtml(data.name)}</h2>
           <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider ${statusInfo.bgClass} ${statusInfo.textClass} border">
-            ${statusInfo.label}
+            ${t(statusInfo.label)}
           </span>
           <span class="px-2 py-0.5 rounded bg-gray-800 text-gray-300 text-xs font-mono uppercase">
             ${data.type}
@@ -712,7 +905,7 @@ function renderMonitorDetails(data) {
         <canvas id="pingChart"></canvas>
       </div>
     </div>
-  `;
+  `);
 
   renderChart(hbs);
 }
@@ -758,7 +951,7 @@ function renderChart(heartbeats) {
     data: {
       labels: labels,
       datasets: [{
-        label: "Response Time (ms)",
+        label: t("Response Time (ms)"),
         data: data,
         borderColor: "#06b6d4",
         borderWidth: 2,
@@ -784,7 +977,7 @@ function renderChart(heartbeats) {
           padding: 10,
           displayColors: false,
           callbacks: {
-            label: (context) => `Response: ${context.parsed.y} ms`
+            label: (context) => `${t("Response: ")}${context.parsed.y} ms`
           }
         }
       },
@@ -806,9 +999,9 @@ function renderChart(heartbeats) {
 // --- Monitor Actions ---
 async function triggerCheckNow(id) {
   try {
-    showToast("Running check...", "info");
-    const res = await apiCall(`/api/monitors/${id}/check`, "POST");
-    showToast(`Check finished: ${res.result?.msg || 'OK'}`, res.result?.success ? 'success' : 'error');
+showToast("Running check...", "info");
+    const res = await apiCall(`/api/monitors/${state.selectedMonitorId}/check`, "POST");
+    showToast(`${t("Check finished: ")}${res.result?.msg || 'OK'}`, res.result?.success ? 'success' : 'error');
     loadMonitorDetails(id, false);
   } catch (err) {
     showToast(err.message, "error");
@@ -836,7 +1029,7 @@ async function resumeMonitor(id) {
 }
 
 async function deleteMonitor(id) {
-  if (!confirm("Are you sure you want to permanently delete this monitor and its heartbeats?")) return;
+  if (!confirm(t("Are you sure you want to permanently delete this monitor and its heartbeats?"))) return;
   try {
     await apiCall(`/api/monitors/${id}`, "DELETE");
     showToast("Monitor deleted", "success");
@@ -861,14 +1054,14 @@ function openModal(htmlContent) {
   const modalContainer = document.createElement("div");
   modalContainer.id = "app-modal";
   modalContainer.className = "fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop";
-  modalContainer.innerHTML = `
+  modalContainer.innerHTML = applyI18n(`
     <div class="glass-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative border border-gray-700">
       <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
       ${htmlContent}
     </div>
-  `;
+  `);
   document.body.appendChild(modalContainer);
 }
 
@@ -1019,7 +1212,7 @@ function handleMonitorTypeChange(val) {
       urlGroup.classList.add("hidden");
     } else {
       urlGroup.classList.remove("hidden");
-      urlLabel.innerText = (val === "port" || val === "ping" || val === "dns") ? "Hostname / IP" : "URL";
+      urlLabel.innerText = (val === "port" || val === "ping" || val === "dns") ? t("Hostname / IP") : t("URL");
     }
   }
 }
@@ -1279,7 +1472,7 @@ async function autoDetectTelegramChatId() {
       return;
     }
 
-    showToast(`Found ${res.chats.length} chat(s)!`, "success");
+    showToast(`${t("Found")} ${res.chats.length} ${t("chat(s)")}!`, "success");
     if (container) {
       container.classList.remove("hidden");
       container.innerHTML = `
@@ -1306,7 +1499,7 @@ function selectTelegramChat(chatId) {
   const input = document.getElementById("n-telegram-chat");
   if (input) {
     input.value = chatId;
-    showToast(`Selected Chat ID: ${chatId}`, "success");
+    showToast(`${t("Selected Chat ID: ")}${chatId}`, "success");
   }
 }
 
@@ -1317,7 +1510,7 @@ async function testNotificationChannel(id) {
     if (res.success) {
       showToast("Test notification sent successfully!", "success");
     } else {
-      showToast(`Test failed: ${res.message}`, "error");
+      showToast(`${t("Test failed: ")}${res.message}`, "error");
     }
   } catch (err) {
     showToast(err.message, "error");
@@ -1325,7 +1518,7 @@ async function testNotificationChannel(id) {
 }
 
 async function deleteNotificationChannel(id) {
-  if (!confirm("Delete this notification channel?")) return;
+  if (!confirm(t("Delete this notification channel?"))) return;
   try {
     await apiCall(`/api/notifications/${id}`, "DELETE");
     showToast("Channel deleted", "success");
@@ -1444,7 +1637,7 @@ async function handleSaveStatusPage(e) {
 }
 
 async function deleteStatusPage(id) {
-  if (!confirm("Delete this status page?")) return;
+  if (!confirm(t("Delete this status page?"))) return;
   try {
     await apiCall(`/api/status-pages/${id}`, "DELETE");
     showToast("Status page deleted", "success");
@@ -1472,6 +1665,13 @@ async function openSettingsModal() {
             <button onclick="toggleTheme()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-lg border border-gray-700">
               ${isDark ? '🌙 Dark Mode' : '☀️ Light Mode'}
             </button>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-400">Language:</span>
+            <select id="settings-lang-select" onchange="setLanguage(this.value)" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-lg border border-gray-700 cursor-pointer">
+              <option value="es" ${state.lang === 'es' ? 'selected' : ''}>Español</option>
+              <option value="en" ${state.lang === 'en' ? 'selected' : ''}>English</option>
+            </select>
           </div>
         </div>
 
@@ -1516,6 +1716,21 @@ function toggleTheme() {
   openSettingsModal();
 }
 
+async function setLanguage(langVal) {
+  const lang = langVal === "en" ? "en" : "es";
+  try {
+    const user = await apiCall("/api/auth/language", "POST", { language: lang });
+    state.user = user;
+    state.lang = user.language === "en" ? "en" : "es";
+    localStorage.setItem("uptime_aurora_lang", state.lang);
+  } catch (err) {
+    showToast(err.message, "error");
+    return;
+  }
+  closeModal();
+  renderApp();
+}
+
 async function handleImportBackup(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -1535,6 +1750,19 @@ async function handleImportBackup(e) {
 }
 
 // Initial Boot
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  const token = localStorage.getItem("uptime_aurora_token");
+  if (token) {
+    state.token = token;
+    try {
+      const me = await apiCall("/api/auth/me");
+      state.user = me;
+      state.lang = me.language === "en" ? "en" : "es";
+    } catch (err) {
+      state.token = null;
+      state.user = null;
+      localStorage.removeItem("uptime_aurora_token");
+    }
+  }
   renderApp();
 });

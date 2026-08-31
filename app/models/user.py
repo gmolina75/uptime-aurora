@@ -10,4 +10,5 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)
     is_active = Column(Boolean, default=True)
     is_admin = Column(Boolean, default=True)
+    language = Column(String(10), default="es")  # es | en
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

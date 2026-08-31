@@ -26,27 +26,27 @@
         </svg>
       </div>
       <h1 id="page-title" class="text-3xl font-extrabold text-white">Status Page</h1>
-      <p id="page-desc" class="text-gray-400 text-sm mt-1 max-w-lg mx-auto">Real-time service availability and incident reports</p>
+      <p id="page-subtitle" class="text-gray-400 text-sm mt-1 max-w-lg mx-auto">Real-time service availability and incident reports</p>
     </header>
 
     <!-- Overall System Status Banner -->
     <div id="overall-banner" class="glass-panel p-6 mb-8 text-center transition-all">
       <div class="animate-pulse flex justify-center items-center gap-2 text-gray-400">
         <svg class="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
-        <span>Checking system status...</span>
+        <span id="banner-loading-text">Checking system status...</span>
       </div>
     </div>
 
     <!-- Active Incidents Section -->
     <section id="incidents-section" class="mb-8 space-y-3 hidden">
-      <h3 class="font-bold text-gray-300 text-sm uppercase tracking-wider">Active Incidents</h3>
+      <h3 id="incidents-heading" class="font-bold text-gray-300 text-sm uppercase tracking-wider">Active Incidents</h3>
       <div id="incidents-container" class="space-y-3"></div>
     </section>
 
     <!-- Services / Monitors List -->
     <section class="space-y-3 mb-10">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-gray-300 text-sm uppercase tracking-wider">Services</h3>
+        <h3 id="services-heading" class="font-bold text-gray-300 text-sm uppercase tracking-wider">Services</h3>
         <span class="text-xs text-gray-500" id="last-updated-text">Updated just now</span>
       </div>
 
@@ -57,32 +57,97 @@
 
     <!-- Footer -->
     <footer class="mt-auto pt-8 border-t border-gray-800 text-center text-xs text-gray-500">
-      Powered by <a href="/" class="text-cyan-400 hover:underline font-semibold">Uptime Aurora</a> • Automatic updates every 30s
+      <span id="footer-text">Powered by <a href="/" class="text-cyan-400 hover:underline font-semibold">Uptime Aurora</a> • Automatic updates every 30s</span>
     </footer>
   </main>
 
   <script>
     const SLUG = "{{ slug }}";
 
+    // --- Internacionalización (es | en) ---
+    const STATUS_I18N = {
+      es: {
+        status_suffix: "Estado",
+        status_subtitle: "Disponibilidad de servicios en tiempo real e informes de incidentes",
+        checking: "Comprobando el estado del sistema...",
+        active_incidents: "Incidentes activos",
+        services: "Servicios",
+        updated_just_now: "Actualizado hace un momento",
+        footer: 'Con tecnología de <a href="/" class="text-cyan-400 hover:underline font-semibold">Uptime Aurora</a> • Actualización automática cada 30s',
+        all_operational: "Todos los sistemas operativos",
+        partial_outage: "Interrupción parcial del servicio",
+        no_services: "Aún no hay servicios listados.",
+        operational: "Operativo",
+        maintenance: "Mantenimiento",
+        degraded: "Con fallas",
+        days_ago: "hace 90 días",
+        today: "Hoy",
+        uptime_24h: "Disponibilidad (24h)",
+        updated: "Actualizado a las",
+        status_not_found: "Página de estado no encontrada",
+        failed_load: "No se pudo cargar la página de estado"
+      },
+      en: {
+        status_suffix: "Status",
+        status_subtitle: "Real-time service availability and incident reports",
+        checking: "Checking system status...",
+        active_incidents: "Active Incidents",
+        services: "Services",
+        updated_just_now: "Updated just now",
+        footer: 'Powered by <a href="/" class="text-cyan-400 hover:underline font-semibold">Uptime Aurora</a> • Automatic updates every 30s',
+        all_operational: "All Systems Operational",
+        partial_outage: "Partial System Outage",
+        no_services: "No services listed yet.",
+        operational: "Operational",
+        maintenance: "Maintenance",
+        degraded: "Degraded",
+        days_ago: "90 days ago",
+        today: "Today",
+        uptime_24h: "Uptime (24h)",
+        updated: "Updated",
+        status_not_found: "Status page not found",
+        failed_load: "Failed to load status page"
+      }
+    };
+
+    let CUR_LANG = "es";
+    function st(key) {
+      const d = STATUS_I18N[CUR_LANG];
+      return (d && d[key]) || key;
+    }
+
+    function applyStatusLang() {
+      document.getElementById("page-subtitle").innerText = st("status_subtitle");
+      document.getElementById("banner-loading-text").innerText = st("checking");
+      document.getElementById("incidents-heading").innerText = st("active_incidents");
+      document.getElementById("services-heading").innerText = st("services");
+      document.getElementById("last-updated-text").innerText = st("updated_just_now");
+      document.getElementById("footer-text").innerHTML = st("footer");
+    }
+
+    applyStatusLang();
+
     async function fetchStatusPageData() {
       try {
         const res = await fetch(`/api/status-pages/public/${SLUG}`);
-        if (!res.ok) throw new Error("Status page not found");
+        if (!res.ok) throw new Error(st("status_not_found"));
         const data = await res.json();
         renderStatusPage(data);
       } catch (err) {
         document.getElementById("overall-banner").innerHTML = `
-          <div class="text-rose-400 font-bold">Failed to load status page (${err.message})</div>
+          <div class="text-rose-400 font-bold">${st("failed_load")} (${escapeHtml(err.message)})</div>
         `;
       }
     }
 
     function renderStatusPage(data) {
       const { page, monitors, incidents, all_up } = data;
+      CUR_LANG = (data.language === "en") ? "en" : "es";
+      applyStatusLang();
 
-      document.title = `${page.title} - Status`;
+      document.title = `${page.title} - ${st("status_suffix")}`;
       document.getElementById("page-title").innerText = page.title;
-      document.getElementById("page-desc").innerText = page.description || "";
+      document.getElementById("page-subtitle").innerText = page.description || st("status_subtitle");
       if (page.custom_css) {
         document.getElementById("custom-status-css").innerText = page.custom_css;
       }
@@ -95,7 +160,7 @@
         banner.innerHTML = `
           <div class="flex items-center justify-center gap-3">
             <span class="w-4 h-4 rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/50"></span>
-            <span class="text-xl font-bold text-emerald-300">All Systems Operational</span>
+            <span class="text-xl font-bold text-emerald-300">${st("all_operational")}</span>
           </div>
         `;
       } else {
@@ -103,7 +168,7 @@
         banner.innerHTML = `
           <div class="flex items-center justify-center gap-3">
             <span class="w-4 h-4 rounded-full bg-rose-500 animate-ping"></span>
-            <span class="text-xl font-bold text-rose-300">Partial System Outage</span>
+            <span class="text-xl font-bold text-rose-300">${st("partial_outage")}</span>
           </div>
         `;
       }
@@ -129,11 +194,11 @@
       // Services List
       const sContainer = document.getElementById("services-container");
       if (!monitors || monitors.length === 0) {
-        sContainer.innerHTML = `<div class="text-center py-6 text-gray-500 text-sm">No services listed yet.</div>`;
+        sContainer.innerHTML = `<div class="text-center py-6 text-gray-500 text-sm">${st("no_services")}</div>`;
       } else {
         sContainer.innerHTML = monitors.map(m => {
           const isUp = m.status === 1;
-          const statusText = isUp ? 'Operational' : (m.status === 3 ? 'Maintenance' : 'Degraded');
+          const statusText = isUp ? st("operational") : (m.status === 3 ? st("maintenance") : st("degraded"));
           const statusClass = isUp ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' : (m.status === 3 ? 'text-gray-400 bg-gray-500/10 border-gray-500/30' : 'text-rose-400 bg-rose-500/10 border-rose-500/30');
           const dotClass = isUp ? 'bg-emerald-500' : (m.status === 3 ? 'bg-gray-500' : 'bg-rose-500 animate-pulse');
 
@@ -158,16 +223,16 @@
               </div>
 
               <div class="flex items-center justify-between text-[11px] text-gray-400 mt-2">
-                <span>90 days ago</span>
-                <span class="font-semibold text-gray-300">${m.uptime_24h}% Uptime (24h)</span>
-                <span>Today</span>
+                <span>${st("days_ago")}</span>
+                <span class="font-semibold text-gray-300">${m.uptime_24h}% ${st("uptime_24h")}</span>
+                <span>${st("today")}</span>
               </div>
             </div>
           `;
         }).join("");
       }
 
-      document.getElementById("last-updated-text").innerText = `Updated ${new Date().toLocaleTimeString()}`;
+      document.getElementById("last-updated-text").innerText = `${st("updated")} ${new Date().toLocaleTimeString()}`;
     }
 
     function renderHeartbeatBars(hbs) {

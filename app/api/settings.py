@@ -33,7 +33,8 @@ async def get_settings(
         "user": {
             "id": current_user.id,
             "username": current_user.username,
-            "is_admin": current_user.is_admin
+            "is_admin": current_user.is_admin,
+            "language": current_user.language or "es"
         }
     }
 

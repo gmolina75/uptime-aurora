@@ -8,6 +8,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 from app.models.notification import Notification, NotificationType
+from app.i18n import tr, DEFAULT_LANGUAGE
 
 logger = logging.getLogger("uptime_aurora.notifier")
 
@@ -15,7 +16,7 @@ logger = logging.getLogger("uptime_aurora.notifier")
 class NotifierService:
 
     @staticmethod
-    async def test_notification(notification: Notification) -> Dict[str, Any]:
+    async def test_notification(notification: Notification, lang: str = DEFAULT_LANGUAGE) -> Dict[str, Any]:
         """Send a test notification to verify settings."""
         dummy_monitor = {
             "name": "Test Service",
@@ -27,9 +28,10 @@ class NotifierService:
             monitor_name=dummy_monitor["name"],
             monitor_url=dummy_monitor["url"],
             is_up=True,
-            status_msg="[TEST] Everything is working properly!",
+            status_msg=tr(lang, "test_msg"),
             ping_ms=42.5,
-            is_test=True
+            is_test=True,
+            lang=lang
         )
 
     @staticmethod
@@ -40,7 +42,8 @@ class NotifierService:
         is_up: bool,
         status_msg: str,
         ping_ms: Optional[float] = None,
-        is_test: bool = False
+        is_test: bool = False,
+        lang: str = DEFAULT_LANGUAGE
     ) -> Dict[str, Any]:
         """Dispatch an alert message based on the notification type."""
         if not notification.active and not is_test:
@@ -53,38 +56,43 @@ class NotifierService:
 
         ntype = notification.type.lower()
         now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-        state_title = "TEST NOTIFICATION" if is_test else ("SERVICE UP 🟢" if is_up else "SERVICE DOWN 🔴")
+        if is_test:
+            state_title = tr(lang, "test_title")
+        elif is_up:
+            state_title = tr(lang, "service_up_title")
+        else:
+            state_title = tr(lang, "service_down_title")
         state_color = 0x28a745 if (is_up or is_test) else 0xdc3545
 
         if ntype == NotificationType.DISCORD:
-            return await NotifierService._send_discord(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str, state_color)
+            return await NotifierService._send_discord(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str, state_color, lang)
         elif ntype == NotificationType.SLACK:
-            return await NotifierService._send_slack(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str)
+            return await NotifierService._send_slack(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str, lang)
         elif ntype == NotificationType.TELEGRAM:
-            return await NotifierService._send_telegram(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str)
+            return await NotifierService._send_telegram(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str, lang)
         elif ntype == NotificationType.WEBHOOK:
-            return await NotifierService._send_webhook(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str)
+            return await NotifierService._send_webhook(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str, lang)
         elif ntype == NotificationType.SMTP:
-            return await NotifierService._send_smtp(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str)
+            return await NotifierService._send_smtp(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str, lang)
         else:
             return {"success": False, "message": f"Unsupported notification type: {ntype}"}
 
     @staticmethod
-    async def _send_discord(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str, color: int):
+    async def _send_discord(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str, color: int, lang: str = DEFAULT_LANGUAGE):
         webhook_url = config.get("webhook_url")
         if not webhook_url:
             return {"success": False, "message": "Discord webhook URL missing"}
 
         fields = [
-            {"name": "Service", "value": name, "inline": True},
-            {"name": "Status", "value": "UP" if is_up else "DOWN", "inline": True},
-            {"name": "Time", "value": time_str, "inline": False},
-            {"name": "Details", "value": msg or "None", "inline": False},
+            {"name": tr(lang, "service"), "value": name, "inline": True},
+            {"name": tr(lang, "status"), "value": tr(lang, "up") if is_up else tr(lang, "down"), "inline": True},
+            {"name": tr(lang, "time"), "value": time_str, "inline": False},
+            {"name": tr(lang, "details"), "value": msg or tr(lang, "none"), "inline": False},
         ]
         if url:
-            fields.insert(1, {"name": "URL / Target", "value": url, "inline": True})
+            fields.insert(1, {"name": tr(lang, "target"), "value": url, "inline": True})
         if ping is not None:
-            fields.append({"name": "Response Time", "value": f"{ping} ms", "inline": True})
+            fields.append({"name": tr(lang, "response_time"), "value": f"{ping} ms", "inline": True})
 
         payload = {
             "username": "Uptime Aurora",
@@ -93,7 +101,7 @@ class NotifierService:
                 "title": f"[{title}] {name}",
                 "color": color,
                 "fields": fields,
-                "footer": {"text": "Uptime Aurora Monitor"}
+                "footer": {"text": tr(lang, "footer")}
             }]
         }
 
@@ -108,7 +116,7 @@ class NotifierService:
             return {"success": False, "message": f"Discord Connection Error: {str(e)}"}
 
     @staticmethod
-    async def _send_slack(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str):
+    async def _send_slack(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str, lang: str = DEFAULT_LANGUAGE):
         webhook_url = config.get("webhook_url")
         if not webhook_url:
             return {"success": False, "message": "Slack webhook URL missing"}
@@ -119,12 +127,12 @@ class NotifierService:
             "attachments": [{
                 "color": color,
                 "fields": [
-                    {"title": "Service", "value": name, "short": True},
-                    {"title": "Target", "value": url or "N/A", "short": True},
-                    {"title": "Status", "value": "UP" if is_up else "DOWN", "short": True},
-                    {"title": "Response Time", "value": f"{ping} ms" if ping is not None else "N/A", "short": True},
-                    {"title": "Message", "value": msg or "N/A", "short": False},
-                    {"title": "Timestamp", "value": time_str, "short": False}
+                    {"title": tr(lang, "service"), "value": name, "short": True},
+                    {"title": tr(lang, "target"), "value": url or tr(lang, "none"), "short": True},
+                    {"title": tr(lang, "status"), "value": tr(lang, "up") if is_up else tr(lang, "down"), "short": True},
+                    {"title": tr(lang, "response_time"), "value": f"{ping} ms" if ping is not None else tr(lang, "none"), "short": True},
+                    {"title": tr(lang, "details"), "value": msg or tr(lang, "none"), "short": False},
+                    {"title": tr(lang, "time"), "value": time_str, "short": False}
                 ]
             }]
         }
@@ -177,7 +185,7 @@ class NotifierService:
             return {"success": False, "message": f"Connection error: {str(e)}", "chats": []}
 
     @staticmethod
-    async def _send_telegram(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str):
+    async def _send_telegram(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str, lang: str = DEFAULT_LANGUAGE):
         bot_token = config.get("bot_token")
         chat_id = config.get("chat_id")
         thread_id = config.get("message_thread_id") or config.get("thread_id")
@@ -187,12 +195,12 @@ class NotifierService:
         emoji = "🟢" if is_up else "🔴"
         text = (
             f"<b>{emoji} {title}</b>\n\n"
-            f"<b>Service:</b> {name}\n"
-            f"<b>Target:</b> {url or 'N/A'}\n"
-            f"<b>Status:</b> {'UP' if is_up else 'DOWN'}\n"
-            f"<b>Response Time:</b> {ping or 'N/A'} ms\n"
-            f"<b>Details:</b> <code>{msg}</code>\n"
-            f"<b>Time:</b> {time_str}"
+            f"<b>{tr(lang, 'service')}:</b> {name}\n"
+            f"<b>{tr(lang, 'target')}:</b> {url or tr(lang, 'none')}\n"
+            f"<b>{tr(lang, 'status')}:</b> {tr(lang, 'up') if is_up else tr(lang, 'down')}\n"
+            f"<b>{tr(lang, 'response_time')}:</b> {ping or tr(lang, 'none')} ms\n"
+            f"<b>{tr(lang, 'details')}:</b> <code>{msg}</code>\n"
+            f"<b>{tr(lang, 'time')}:</b> {time_str}"
         )
 
         api_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
@@ -221,7 +229,7 @@ class NotifierService:
             return {"success": False, "message": f"Telegram Connection Error: {str(e)}"}
 
     @staticmethod
-    async def _send_webhook(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str):
+    async def _send_webhook(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str, lang: str = DEFAULT_LANGUAGE):
         post_url = config.get("url") or config.get("webhook_url")
         if not post_url:
             return {"success": False, "message": "Webhook URL missing"}
@@ -249,7 +257,7 @@ class NotifierService:
             return {"success": False, "message": f"Webhook Connection Error: {str(e)}"}
 
     @staticmethod
-    async def _send_smtp(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str):
+    async def _send_smtp(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str, lang: str = DEFAULT_LANGUAGE):
         hostname = config.get("hostname")
         port = int(config.get("port", 587))
         username = config.get("username")
@@ -261,7 +269,8 @@ class NotifierService:
         if not hostname or not to_email:
             return {"success": False, "message": "SMTP hostname and recipient (to_email) required"}
 
-        subject = f"[{title}] {name} is {'UP' if is_up else 'DOWN'}"
+        state_phrase = tr(lang, "is_up") if is_up else tr(lang, "is_down")
+        subject = f"[{title}] {name} {state_phrase}"
         color = "#10b981" if is_up else "#ef4444"
 
         html_body = f"""
@@ -270,15 +279,15 @@ class NotifierService:
                 {title}: {name}
             </div>
             <div style="padding: 24px; background: #ffffff; color: #374151;">
-                <p style="font-size: 16px; margin-top: 0;"><b>Service:</b> {name}</p>
-                <p style="font-size: 14px;"><b>Target:</b> {url or 'N/A'}</p>
-                <p style="font-size: 14px;"><b>Status:</b> <span style="color: {color}; font-weight: bold;">{'UP' if is_up else 'DOWN'}</span></p>
-                <p style="font-size: 14px;"><b>Response Time:</b> {ping or 'N/A'} ms</p>
-                <p style="font-size: 14px;"><b>Details:</b> {msg or 'N/A'}</p>
-                <p style="font-size: 12px; color: #6b7280; margin-bottom: 0; margin-top: 20px;">Timestamp: {time_str}</p>
+                <p style="font-size: 16px; margin-top: 0;"><b>{tr(lang, 'service')}:</b> {name}</p>
+                <p style="font-size: 14px;"><b>{tr(lang, 'target')}:</b> {url or tr(lang, 'none')}</p>
+                <p style="font-size: 14px;"><b>{tr(lang, 'status')}:</b> <span style="color: {color}; font-weight: bold;">{tr(lang, 'up') if is_up else tr(lang, 'down')}</span></p>
+                <p style="font-size: 14px;"><b>{tr(lang, 'response_time')}:</b> {ping or tr(lang, 'none')} ms</p>
+                <p style="font-size: 14px;"><b>{tr(lang, 'details')}:</b> {msg or tr(lang, 'none')}</p>
+                <p style="font-size: 12px; color: #6b7280; margin-bottom: 0; margin-top: 20px;">{tr(lang, 'time')}: {time_str}</p>
             </div>
             <div style="background: #f9fafb; padding: 12px 24px; text-align: center; font-size: 12px; color: #9ca3af;">
-                Uptime Aurora Monitoring System
+                {tr(lang, 'app_footer')}
             </div>
         </div>
         """

@@ -21,9 +21,13 @@ class UserResponse(BaseModel):
     username: str
     is_active: bool
     is_admin: bool
+    language: str = "es"
     created_at: Optional[datetime] = None
 
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+
+class LanguageUpdate(BaseModel):
+    language: str = Field(..., min_length=2, max_length=2)

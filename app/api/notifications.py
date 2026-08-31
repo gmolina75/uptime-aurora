@@ -93,7 +93,7 @@ async def test_notification(
         notif = await db.get(Notification, req.id)
         if not notif:
             raise HTTPException(status_code=404, detail="Notification not found")
-        return await NotifierService.test_notification(notif)
+        return await NotifierService.test_notification(notif, lang=current_user.language or "es")
     elif req.type and req.config:
         dummy_notif = Notification(
             name="Temporary Test",
@@ -101,6 +101,6 @@ async def test_notification(
             config=req.config,
             active=True
         )
-        return await NotifierService.test_notification(dummy_notif)
+        return await NotifierService.test_notification(dummy_notif, lang=current_user.language or "es")
     else:
         raise HTTPException(status_code=400, detail="Notification ID or type and config required")

@@ -18,6 +18,7 @@ from app.schemas.status_page import (
 )
 from app.core.dependencies import get_current_user
 from app.services.uptime import uptime_stats
+from app.i18n import get_default_language
 
 router = APIRouter(tags=["status_pages"])
 
@@ -194,5 +195,6 @@ async def get_public_status_page(slug: str, db: AsyncSession = Depends(get_db)):
         "page": page,
         "monitors": monitors_data,
         "incidents": incidents,
-        "all_up": all_up
+        "all_up": all_up,
+        "language": await get_default_language(db)
     }

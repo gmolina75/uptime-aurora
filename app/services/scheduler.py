@@ -10,6 +10,7 @@ from app.models.heartbeat import Heartbeat
 from app.models.notification import Notification
 from app.services.checker import CheckerService
 from app.services.notifier import NotifierService
+from app.i18n import get_default_language
 from app.core.ws_manager import ws_manager
 from app.config import settings
 
@@ -294,6 +295,8 @@ class MonitorScheduler:
                 )
                 notifications = notif_res.scalars().all()
 
+                notif_lang = await get_default_language(session)
+
                 for notif in notifications:
                     task = asyncio.create_task(
                         NotifierService.send_alert(
@@ -302,7 +305,8 @@ class MonitorScheduler:
                             monitor_url=monitor.url,
                             is_up=(new_status == MonitorStatus.UP),
                             status_msg=msg,
-                            ping_ms=ping_ms
+                            ping_ms=ping_ms,
+                            lang=notif_lang
                         )
                     )
                     self._notif_tasks.add(task)

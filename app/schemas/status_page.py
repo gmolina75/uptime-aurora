@@ -42,3 +42,4 @@ class PublicStatusPageData(BaseModel):
     monitors: List[Dict[str, Any]]
     incidents: List[IncidentResponse]
     all_up: bool
+    language: str = "es"

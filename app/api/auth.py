@@ -4,7 +4,7 @@ from sqlalchemy import select, func
 
 from app.database import get_db
 from app.models.user import User
-from app.schemas.auth import SetupCheckResponse, UserCreate, UserLogin, UserResponse, TokenResponse
+from app.schemas.auth import SetupCheckResponse, UserCreate, UserLogin, UserResponse, TokenResponse, LanguageUpdate
 from app.core.security import verify_password, get_password_hash, create_access_token
 from app.core.dependencies import get_current_user
 from app.config import settings
@@ -76,4 +76,22 @@ async def login(credentials: UserLogin, db: AsyncSession = Depends(get_db)):
 @router.get("/me", response_model=UserResponse)
 async def get_me(current_user: User = Depends(get_current_user)):
     """Get current logged in user."""
+    return current_user
+
+@router.post("/language", response_model=UserResponse)
+async def update_language(
+    payload: LanguageUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Set the UI language for the current user (es | en)."""
+    lang = payload.language.strip().lower()
+    if lang not in ("es", "en"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Supported languages: es, en"
+        )
+    current_user.language = lang
+    await db.commit()
+    await db.refresh(current_user)
     return current_user
