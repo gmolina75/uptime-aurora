@@ -390,19 +390,22 @@ async function loadMonitors() {
 }
 
 async function loadMonitorDetails(monitorId, showLoading = true) {
-  try {
-    const stats = await apiCall(`/api/heartbeats/${monitorId}/stats`);
-    const monitor = state.monitors.find(m => m.id === monitorId);
-    if (!monitor) return;
+  const monitor = state.monitors.find(m => m.id === monitorId);
+  if (!monitor) return;
 
-    state.selectedMonitorData = {
-      ...monitor,
-      ...stats
-    };
-    renderMonitorDetails(state.selectedMonitorData);
+  let stats = {};
+  try {
+    stats = await apiCall(`/api/heartbeats/${monitorId}/stats`);
   } catch (err) {
-    console.error("Failed to load monitor details", err);
+    console.error("Failed to load monitor stats", err);
+    showToast("Could not load monitor stats", "warning");
   }
+
+  state.selectedMonitorData = {
+    ...monitor,
+    ...(stats || {})
+  };
+  renderMonitorDetails(state.selectedMonitorData);
 }
 
 // --- Status Helpers ---
@@ -961,6 +964,11 @@ function renderInteractiveHeartbeats(hbs) {
 function renderChart(heartbeats) {
   const canvas = document.getElementById("pingChart");
   if (!canvas) return;
+
+  if (typeof Chart === "undefined") {
+    console.warn("Chart.js not loaded; skipping chart");
+    return;
+  }
 
   if (state.chartInstance) {
     state.chartInstance.destroy();
