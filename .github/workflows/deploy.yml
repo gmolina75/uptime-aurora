@@ -1,11 +1,9 @@
 name: Deploy to remote Windows server
 
 on:
-  # NOTE: temporarily dispatch-only. Switch back to `push` once the remote
-  # self-hosted runner (label `prod`) is registered and online.
   workflow_dispatch:
-  # push:
-  #   branches: [main]
+  push:
+    branches: [main]
 
 jobs:
   deploy:
