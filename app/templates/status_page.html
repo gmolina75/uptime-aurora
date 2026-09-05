@@ -85,7 +85,11 @@
         uptime_24h: "Disponibilidad (24h)",
         updated: "Actualizado a las",
         status_not_found: "Página de estado no encontrada",
-        failed_load: "No se pudo cargar la página de estado"
+        failed_load: "No se pudo cargar la página de estado",
+        ssl_valid: "SSL válido",
+        ssl_expires: "SSL expira en",
+        ssl_days: "días",
+        ssl_expiry_date: "Aprox. expira el"
       },
       en: {
         status_suffix: "Status",
@@ -106,7 +110,11 @@
         uptime_24h: "Uptime (24h)",
         updated: "Updated",
         status_not_found: "Status page not found",
-        failed_load: "Failed to load status page"
+        failed_load: "Failed to load status page",
+        ssl_valid: "SSL valid",
+        ssl_expires: "SSL expires in",
+        ssl_days: "days",
+        ssl_expiry_date: "Approx. expires on"
       }
     };
 
@@ -210,9 +218,7 @@
                   <span class="font-semibold text-gray-200 text-sm">${escapeHtml(m.name)}</span>
                 </div>
                 <div class="flex items-center gap-2">
-                  ${m.cert_expiry_days !== null && m.cert_expiry_days !== undefined ? `
-                    <span class="text-xs text-gray-400 bg-gray-800 px-2 py-0.5 rounded border border-gray-700">SSL: ${m.cert_expiry_days}d</span>
-                  ` : ''}
+                  ${m.cert_expiry_days !== null && m.cert_expiry_days !== undefined ? renderSslBadge(m.cert_expiry_days) : ''}
                   <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold border ${statusClass}">${statusText}</span>
                 </div>
               </div>
@@ -244,6 +250,22 @@
         const tooltip = `${new Date(h.timestamp).toLocaleTimeString()} - ${h.ping ? Math.round(h.ping) + 'ms' : ''} ${h.msg || ''}`;
         return `<div class="heartbeat-bar ${cl}" title="${tooltip}"></div>`;
       }).join("");
+    }
+
+    function renderSslBadge(daysLeft) {
+      const d = Math.round(daysLeft);
+      let cls = 'text-emerald-300 bg-emerald-900/40 border-emerald-700/60';
+      let label = `${st("ssl_valid")} · ${d} ${st("ssl_days")}`;
+      if (d <= 14) {
+        cls = 'text-rose-300 bg-rose-900/40 border-rose-700/60';
+        label = `! ${st("ssl_expires")} ${d} ${st("ssl_days")}`;
+      } else if (d <= 30) {
+        cls = 'text-amber-300 bg-amber-900/40 border-amber-700/60';
+        label = `${st("ssl_expires")} ${d} ${st("ssl_days")}`;
+      }
+      const approxDate = new Date(Date.now() + d * 86400000);
+      const tooltip = `${st("ssl_expiry_date")} ${approxDate.toLocaleDateString()}`;
+      return `<span title="${tooltip}" class="text-xs px-2 py-0.5 rounded border font-semibold ${cls}">${label}</span>`;
     }
 
     function escapeHtml(str) {

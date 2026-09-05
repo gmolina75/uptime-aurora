@@ -1751,6 +1751,9 @@ async function openStatusPagesModal() {
               <a href="/status/${p.slug}" target="_blank" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-medium rounded-lg flex items-center gap-1">
                 View Page <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
               </a>
+              <button onclick="openEditStatusPageForm(${p.id})" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-medium rounded-lg border border-gray-700">
+                Edit
+              </button>
               <button onclick="deleteStatusPage(${p.id})" class="p-1.5 text-gray-500 hover:text-rose-400">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
               </button>
@@ -1796,6 +1799,14 @@ function openAddStatusPageForm() {
         </select>
       </div>
 
+      <label class="flex items-center gap-3 p-3 bg-gray-900 border border-gray-800 rounded-xl cursor-pointer">
+        <input type="checkbox" id="p-show-cert" checked class="w-4 h-4 rounded bg-gray-800 border-gray-700 accent-cyan-600" />
+        <span>
+          <span class="block text-sm font-semibold text-gray-200">Show SSL certificate badges</span>
+          <span class="block text-[11px] text-gray-500">Display remaining SSL validity (green/amber/red) for HTTPS monitors.</span>
+        </span>
+      </label>
+
       <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-800">
         <button type="button" onclick="openStatusPagesModal()" class="px-4 py-2 bg-gray-800 text-gray-300 text-sm font-medium rounded-lg">Back</button>
         <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-lg shadow-lg">Create Page</button>
@@ -1812,6 +1823,7 @@ async function handleSaveStatusPage(e) {
   const title = document.getElementById("p-title").value;
   const description = document.getElementById("p-desc").value;
   const theme = document.getElementById("p-theme").value;
+  const show_certificate = document.getElementById("p-show-cert").checked;
 
   try {
     await apiCall("/api/status-pages", "POST", {
@@ -1820,9 +1832,86 @@ async function handleSaveStatusPage(e) {
       description,
       theme,
       published: true,
+      show_certificate,
       monitors_json: "[]"
     });
     showToast("Status Page created successfully!", "success");
+    openStatusPagesModal();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function openEditStatusPageForm(pageId) {
+  const page = (state.statusPages || []).find(p => p.id === pageId);
+  if (!page) {
+    showToast("Status page not found", "error");
+    return;
+  }
+  const content = `
+    <h3 class="text-xl font-bold text-white mb-4">Edit Status Page</h3>
+    <form id="status-page-form" onsubmit="handleUpdateStatusPage(event, ${page.id})" class="space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">URL Slug</label>
+        <div class="flex items-center">
+          <span class="px-3 py-2 bg-gray-800 text-gray-400 text-xs border border-r-0 border-gray-700 rounded-l-lg font-mono">/status/</span>
+          <input type="text" id="p-slug" required value="${escapeHtml(page.slug)}" placeholder="production, services" class="flex-1 px-3 py-2 bg-gray-900 border border-gray-700 rounded-r-lg text-sm text-gray-200" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Page Title</label>
+        <input type="text" id="p-title" required value="${escapeHtml(page.title)}" placeholder="Acme Corp System Status" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Description (Optional)</label>
+        <textarea id="p-desc" rows="2" placeholder="Real-time availability of our public APIs and services." class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200">${escapeHtml(page.description || '')}</textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Theme</label>
+        <select id="p-theme" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200">
+          <option value="dark" ${page.theme === 'dark' ? 'selected' : ''}>Dark Theme</option>
+          <option value="light" ${page.theme === 'light' ? 'selected' : ''}>Light Theme</option>
+        </select>
+      </div>
+
+      <label class="flex items-center gap-3 p-3 bg-gray-900 border border-gray-800 rounded-xl cursor-pointer">
+        <input type="checkbox" id="p-show-cert" ${page.show_certificate !== false ? 'checked' : ''} class="w-4 h-4 rounded bg-gray-800 border-gray-700 accent-cyan-600" />
+        <span>
+          <span class="block text-sm font-semibold text-gray-200">Show SSL certificate badges</span>
+          <span class="block text-[11px] text-gray-500">Display remaining SSL validity (green/amber/red) for HTTPS monitors.</span>
+        </span>
+      </label>
+
+      <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-800">
+        <button type="button" onclick="openStatusPagesModal()" class="px-4 py-2 bg-gray-800 text-gray-300 text-sm font-medium rounded-lg">Back</button>
+        <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-lg shadow-lg">Save Changes</button>
+      </div>
+    </form>
+  `;
+
+  openModal(content);
+}
+
+async function handleUpdateStatusPage(e, pageId) {
+  e.preventDefault();
+  const slug = document.getElementById("p-slug").value.trim().toLowerCase().replace(/\s+/g, "-");
+  const title = document.getElementById("p-title").value;
+  const description = document.getElementById("p-desc").value;
+  const theme = document.getElementById("p-theme").value;
+  const show_certificate = document.getElementById("p-show-cert").checked;
+
+  try {
+    await apiCall(`/api/status-pages/${pageId}`, "PUT", {
+      slug,
+      title,
+      description,
+      theme,
+      show_certificate
+    });
+    showToast("Status Page updated successfully!", "success");
     openStatusPagesModal();
   } catch (err) {
     showToast(err.message, "error");
