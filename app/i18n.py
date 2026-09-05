@@ -28,6 +28,8 @@ MESSAGES: Dict[str, Dict[str, str]] = {
         "app_footer": "Sistema de monitoreo Uptime Aurora",
         "is_up": "está ACTIVO",
         "is_down": "está CAÍDO",
+        "ssl_expiring_title": "SSL POR EXPIRAR ⚠️",
+        "ssl_expired_title": "CERTIFICADO SSL EXPIRADO 🔴",
     },
     "en": {
         "service_up_title": "SERVICE UP 🟢",
@@ -47,6 +49,8 @@ MESSAGES: Dict[str, Dict[str, str]] = {
         "app_footer": "Uptime Aurora Monitoring System",
         "is_up": "is UP",
         "is_down": "is DOWN",
+        "ssl_expiring_title": "SSL EXPIRING ⚠️",
+        "ssl_expired_title": "SSL CERTIFICATE EXPIRED 🔴",
     },
 }
 

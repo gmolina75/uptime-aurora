@@ -89,7 +89,8 @@
         ssl_valid: "SSL válido",
         ssl_expires: "SSL expira en",
         ssl_days: "días",
-        ssl_expiry_date: "Aprox. expira el"
+        ssl_expiry_date: "Aprox. expira el",
+        ssl_expired: "SSL EXPIRADO"
       },
       en: {
         status_suffix: "Status",
@@ -114,7 +115,8 @@
         ssl_valid: "SSL valid",
         ssl_expires: "SSL expires in",
         ssl_days: "days",
-        ssl_expiry_date: "Approx. expires on"
+        ssl_expiry_date: "Approx. expires on",
+        ssl_expired: "SSL EXPIRED"
       }
     };
 
@@ -256,15 +258,22 @@
       const d = Math.round(daysLeft);
       let cls = 'text-emerald-300 bg-emerald-900/40 border-emerald-700/60';
       let label = `${st("ssl_valid")} · ${d} ${st("ssl_days")}`;
-      if (d <= 14) {
+      let tooltip = '';
+      if (d < 0) {
         cls = 'text-rose-300 bg-rose-900/40 border-rose-700/60';
-        label = `! ${st("ssl_expires")} ${d} ${st("ssl_days")}`;
-      } else if (d <= 30) {
-        cls = 'text-amber-300 bg-amber-900/40 border-amber-700/60';
-        label = `${st("ssl_expires")} ${d} ${st("ssl_days")}`;
+        label = `! ${st("ssl_expired")} (${-d} ${st("ssl_days")})`;
+        tooltip = `⚠️ ${st("ssl_expired")}`;
+      } else {
+        if (d <= 14) {
+          cls = 'text-rose-300 bg-rose-900/40 border-rose-700/60';
+          label = `! ${st("ssl_expires")} ${d} ${st("ssl_days")}`;
+        } else if (d <= 30) {
+          cls = 'text-amber-300 bg-amber-900/40 border-amber-700/60';
+          label = `${st("ssl_expires")} ${d} ${st("ssl_days")}`;
+        }
+        const approxDate = new Date(Date.now() + d * 86400000);
+        tooltip = `${st("ssl_expiry_date")} ${approxDate.toLocaleDateString()}`;
       }
-      const approxDate = new Date(Date.now() + d * 86400000);
-      const tooltip = `${st("ssl_expiry_date")} ${approxDate.toLocaleDateString()}`;
       return `<span title="${tooltip}" class="text-xs px-2 py-0.5 rounded border font-semibold ${cls}">${label}</span>`;
     }
 

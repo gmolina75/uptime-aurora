@@ -72,6 +72,7 @@ const I18N_ES = {
   "Avg Response (24h)": "Respuesta promedio (24h)",
   "SSL Certificate": "Certificado SSL",
   "Days": "Días",
+  "Expired": "Expirado",
   "Recent Checks (Last 60 Heartbeats)": "Verificaciones recientes (últimos 60 heartbeats)",
   "Total Checks: ": "Total de verificaciones: ",
   "Response Time History (ms)": "Historial de tiempo de respuesta (ms)",
@@ -989,8 +990,8 @@ function renderMonitorDetails(data) {
 
 <div class="glass-panel p-4">
           <span class="text-xs text-gray-400 uppercase tracking-wider font-medium">SSL Certificate</span>
-          <div class="text-2xl font-bold mt-1 ${data.cert_expiry_days !== null && data.cert_expiry_days !== undefined ? (data.cert_expiry_days < 15 ? 'text-rose-400' : 'text-emerald-400') : 'text-gray-400'}">
-            ${data.cert_expiry_days !== null && data.cert_expiry_days !== undefined ? `${data.cert_expiry_days} Days` : 'N/A'}
+          <div class="text-2xl font-bold mt-1 ${data.cert_expiry_days !== null && data.cert_expiry_days !== undefined ? (data.cert_expiry_days < 0 ? 'text-rose-400' : (data.cert_expiry_days < 15 ? 'text-amber-400' : 'text-emerald-400')) : 'text-gray-400'}">
+            ${data.cert_expiry_days !== null && data.cert_expiry_days !== undefined ? (data.cert_expiry_days < 0 ? `${Math.abs(data.cert_expiry_days)} ${'Days'} Expired` : `${data.cert_expiry_days} ${'Days'}`) : 'N/A'}
           </div>
         </div>
       </div>

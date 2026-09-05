@@ -43,7 +43,8 @@ class NotifierService:
         status_msg: str,
         ping_ms: Optional[float] = None,
         is_test: bool = False,
-        lang: str = DEFAULT_LANGUAGE
+        lang: str = DEFAULT_LANGUAGE,
+        alert_title: Optional[str] = None
     ) -> Dict[str, Any]:
         """Dispatch an alert message based on the notification type."""
         if not notification.active and not is_test:
@@ -58,6 +59,8 @@ class NotifierService:
         now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
         if is_test:
             state_title = tr(lang, "test_title")
+        elif alert_title:
+            state_title = alert_title
         elif is_up:
             state_title = tr(lang, "service_up_title")
         else:

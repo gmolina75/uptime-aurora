@@ -11,11 +11,23 @@ from app.models.notification import Notification, MonitorNotification
 from app.models.maintenance import Maintenance
 from app.services.checker import CheckerService
 from app.services.notifier import NotifierService
-from app.i18n import get_default_language
+from app.i18n import get_default_language, tr
 from app.core.ws_manager import ws_manager
 from app.config import settings
 
 logger = logging.getLogger("uptime_aurora.scheduler")
+
+
+def ssl_alert_level(days_left, ssl_warn_days):
+    """Return the SSL alert level for a certificate: 'critical' if expired,
+    'warning' if expiring within ssl_warn_days, otherwise None."""
+    if days_left is None or not ssl_warn_days:
+        return None
+    if days_left < 0:
+        return "critical"
+    if days_left <= ssl_warn_days:
+        return "warning"
+    return None
 
 
 class MonitorScheduler:
@@ -25,6 +37,7 @@ class MonitorScheduler:
         self._running = False
         self._slow_state: Dict[int, bool] = {}  # monitor_id -> currently slow?
         self._ssl_warned: set = set()  # monitor_ids that already warned about SSL
+        self._ssl_critical: set = set()  # monitor_ids already alerted about expired SSL
 
     async def start(self):
         """Start monitoring loop for all active monitors."""
@@ -345,6 +358,29 @@ class MonitorScheduler:
             # Broadcast to WebSockets
             await ws_manager.broadcast("heartbeat", hb_data)
 
+            # Query default + per-monitor associated notifications (used by
+            # status transitions, slow-threshold and SSL alerts below)
+            notif_res = await session.execute(
+                select(Notification).where(Notification.active == True)
+            )
+            all_notifications = notif_res.scalars().all()
+
+            # Per-monitor associations
+            assoc_res = await session.execute(
+                select(MonitorNotification.notification_id).where(
+                    MonitorNotification.monitor_id == monitor.id
+                )
+            )
+            notif_ids = set(assoc_res.scalars().all())
+            notifications = [
+                n for n in all_notifications if n.is_default or n.id in notif_ids
+            ]
+
+            notif_lang = await get_default_language(session)
+
+            # Suppress alerts during maintenance windows
+            in_maint = await self._maintenance_active(monitor.id, now)
+
             # Trigger Notifications on transition (UP -> DOWN or DOWN -> UP)
             if status_changed:
                 await ws_manager.broadcast("status_change", {
@@ -355,30 +391,7 @@ class MonitorScheduler:
                     "timestamp": now.isoformat()
                 })
 
-                # Query default + per-monitor associated notifications
-                notif_res = await session.execute(
-                    select(Notification).where(Notification.active == True)
-                )
-                all_notifications = notif_res.scalars().all()
-
-                # Per-monitor associations
-                assoc_res = await session.execute(
-                    select(MonitorNotification.notification_id).where(
-                        MonitorNotification.monitor_id == monitor.id
-                    )
-                )
-                notif_ids = set(assoc_res.scalars().all())
-                notifications = [
-                    n for n in all_notifications if n.is_default or n.id in notif_ids
-                ]
-
-                notif_lang = await get_default_language(session)
-
-                # Suppress alerts during maintenance windows
-                in_maint = await self._maintenance_active(monitor.id, now)
-                notify_about_status = status_changed and not in_maint
-
-                if notifications and (notify_about_status):
+                if notifications and not in_maint:
                     for notif in notifications:
                         task = asyncio.create_task(
                             NotifierService.send_alert(
@@ -433,10 +446,34 @@ class MonitorScheduler:
                             task.add_done_callback(self._notif_tasks.discard)
                         self._slow_state[monitor.id] = False
 
-                # SSL expiration warning (once per crossing, not in maintenance)
-                ssl_warn_days = monitor.ssl_warn_days
-                if ssl_warn_days and notifications and not in_maint and monitor.cert_expiry_days is not None \
-                        and monitor.id not in self._ssl_warned and 0 <= monitor.cert_expiry_days <= ssl_warn_days:
+            # SSL alerts (evaluated on every check, not only on status change):
+            #   critical: certificate already expired (cert_expiry_days < 0)
+            #   warning : certificate expiring within ssl_warn_days
+            # Fired once per crossing; state resets when the cert is healthy again.
+            ssl_warn_days = monitor.ssl_warn_days
+            if ssl_warn_days and notifications and not in_maint and monitor.cert_expiry_days is not None:
+                days_left = monitor.cert_expiry_days
+                level = ssl_alert_level(days_left, ssl_warn_days)
+
+                if level == "critical" and monitor.id not in self._ssl_critical:
+                    for notif in notifications:
+                        task = asyncio.create_task(
+                            NotifierService.send_alert(
+                                notification=notif,
+                                monitor_name=monitor.name,
+                                monitor_url=monitor.url,
+                                is_up=False,
+                                status_msg=f"SSL certificate EXPIRED {-days_left} day(s) ago",
+                                ping_ms=ping_ms,
+                                lang=notif_lang,
+                                alert_title=tr(notif_lang, "ssl_expired_title")
+                            )
+                        )
+                        self._notif_tasks.add(task)
+                        task.add_done_callback(self._notif_tasks.discard)
+                    self._ssl_critical.add(monitor.id)
+
+                elif level == "warning" and monitor.id not in self._ssl_warned:
                     for notif in notifications:
                         task = asyncio.create_task(
                             NotifierService.send_alert(
@@ -444,14 +481,20 @@ class MonitorScheduler:
                                 monitor_name=monitor.name,
                                 monitor_url=monitor.url,
                                 is_up=True,
-                                status_msg=f"SSL certificate expires in {monitor.cert_expiry_days} days",
+                                status_msg=f"SSL certificate expires in {days_left} days",
                                 ping_ms=ping_ms,
-                                lang=notif_lang
+                                lang=notif_lang,
+                                alert_title=tr(notif_lang, "ssl_expiring_title")
                             )
                         )
                         self._notif_tasks.add(task)
                         task.add_done_callback(self._notif_tasks.discard)
                     self._ssl_warned.add(monitor.id)
+
+                elif level is None:
+                    # Healthy again -> allow future alerts if it crosses again
+                    self._ssl_warned.discard(monitor.id)
+                    self._ssl_critical.discard(monitor.id)
 
             return {
                 "success": is_up,

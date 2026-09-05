@@ -48,7 +48,7 @@ def get_ssl_expiry_days(hostname: str, port: int = 443, timeout: float = 5.0) ->
                 expire_date = datetime.strptime(not_after_str, "%b %d %H:%M:%S %Y %Z").replace(tzinfo=timezone.utc)
                 now = datetime.now(timezone.utc)
                 days_left = (expire_date - now).days
-                return max(0, days_left)
+                return days_left
     except Exception:
         return None
 
