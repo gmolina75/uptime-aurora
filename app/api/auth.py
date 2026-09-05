@@ -52,7 +52,8 @@ async def setup_initial_admin(user_in: UserCreate, request: Request, db: AsyncSe
     return {
         "access_token": token,
         "token_type": "bearer",
-        "user": user
+        "user": user,
+        "app_version": settings.app_version
     }
 
 @router.post("/login", response_model=TokenResponse)
@@ -79,7 +80,8 @@ async def login(credentials: UserLogin, request: Request, db: AsyncSession = Dep
     return {
         "access_token": token,
         "token_type": "bearer",
-        "user": user
+        "user": user,
+        "app_version": settings.app_version
     }
 
 @router.get("/me", response_model=UserResponse)

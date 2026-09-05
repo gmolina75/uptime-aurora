@@ -17,7 +17,8 @@ const state = {
   wsConnected: false,
   chartInstance: null,
   theme: localStorage.getItem("uptime_aurora_theme") || "dark",
-  lang: localStorage.getItem("uptime_aurora_lang") || "es"
+  lang: localStorage.getItem("uptime_aurora_lang") || "es",
+  appVersion: null
 };
 
 // Initialize Theme
@@ -529,7 +530,10 @@ function renderApp() {
           </svg>
         </div>
         <div>
-          <h1 class="font-bold text-lg leading-tight brand-glow">Uptime Aurora</h1>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-lg leading-tight brand-glow">Uptime Aurora</h1>
+            <span class="px-1.5 py-0.5 rounded border border-cyan-600/50 bg-cyan-500/10 text-[10px] font-semibold text-cyan-400">${state.appVersion ? `v${state.appVersion}` : ''}</span>
+          </div>
           <p class="text-[11px] text-gray-400">Monitoreo De Servicios de Red</p>
         </div>
       </div>
@@ -719,6 +723,7 @@ async function handleLogin(e) {
     const data = await apiCall("/api/auth/login", "POST", { username, password });
     state.token = data.access_token;
     state.user = data.user;
+    state.appVersion = data.app_version || null;
     state.lang = data.user.language === "en" ? "en" : "es";
     localStorage.setItem("uptime_aurora_token", data.access_token);
     localStorage.setItem("uptime_aurora_lang", state.lang);
@@ -744,6 +749,7 @@ async function handleSetup(e) {
     const data = await apiCall("/api/auth/setup", "POST", { username, password });
     state.token = data.access_token;
     state.user = data.user;
+    state.appVersion = data.app_version || null;
     state.lang = data.user.language === "en" ? "en" : "es";
     localStorage.setItem("uptime_aurora_token", data.access_token);
     localStorage.setItem("uptime_aurora_lang", state.lang);
@@ -2527,6 +2533,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       const me = await apiCall("/api/auth/me");
       state.user = me;
       state.lang = me.language === "en" ? "en" : "es";
+      try {
+        const settings = await apiCall("/api/settings");
+        state.appVersion = settings.app_version || null;
+      } catch (err) {
+        state.appVersion = null;
+      }
     } catch (err) {
       state.token = null;
       state.user = null;

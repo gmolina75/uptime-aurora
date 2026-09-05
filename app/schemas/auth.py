@@ -28,6 +28,7 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+    app_version: str
 
 class LanguageUpdate(BaseModel):
     language: str = Field(..., min_length=2, max_length=2)
