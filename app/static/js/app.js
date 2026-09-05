@@ -26,7 +26,6 @@ document.documentElement.setAttribute("data-theme", state.theme);
 // --- Internacionalización (es | en) ---
 // The app source is English; Spanish mode swaps the visible labels.
 const I18N_ES = {
-  "Next-Gen Python Monitoring": "Monitoreo Python de Nueva Generación",
   "Live": "En vivo",
   "Connecting": "Conectando",
   "Connecting...": "Conectando...",
@@ -459,7 +458,7 @@ function renderApp() {
         </div>
         <div>
           <h1 class="font-bold text-lg leading-tight brand-glow">Uptime Aurora</h1>
-          <p class="text-[11px] text-gray-400">Next-Gen Python Monitoring</p>
+          <p class="text-[11px] text-gray-400">Monitoreo De Servicios de Red</p>
         </div>
       </div>
 
@@ -490,6 +489,10 @@ function renderApp() {
           <option value="es" ${state.lang === 'es' ? 'selected' : ''}>Español</option>
           <option value="en" ${state.lang === 'en' ? 'selected' : ''}>English</option>
         </select>
+
+        <button onclick="openCreditsModal()" class="p-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg border border-gray-700 transition" title="Créditos">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        </button>
 
         <button onclick="openSettingsModal()" class="p-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg border border-gray-700 transition" title="Settings & Backup">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
@@ -2190,6 +2193,47 @@ async function openAuditLogModal() {
   } catch (err) {
     showToast(err.message, "error");
   }
+}
+
+async function openCreditsModal() {
+  openModal(`
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-xl font-bold text-white">Créditos</h3>
+      <button onclick="closeModal()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold rounded-lg">Close</button>
+    </div>
+
+    <div class="text-center mb-5">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-cyan-600 to-emerald-500 flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-cyan-500/20 mb-3">GM</div>
+      <h4 class="text-lg font-bold text-white">Giancarlo Molina</h4>
+      <p class="text-sm text-cyan-300 font-medium">Aurora Soluciones</p>
+    </div>
+
+    <div class="space-y-2">
+      <a href="https://aurorasi.com" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 bg-gray-900 hover:bg-gray-800 border border-gray-800 hover:border-gray-700 rounded-xl transition group">
+        <svg class="w-5 h-5 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div class="min-w-0">
+          <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold">Website</p>
+          <p class="text-sm text-gray-200 group-hover:text-cyan-300 font-medium">aurorasi.com</p>
+        </div>
+      </a>
+
+      <a href="https://www.linkedin.com/in/giancarlomolinagonzalez/" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 bg-gray-900 hover:bg-gray-800 border border-gray-800 hover:border-gray-700 rounded-xl transition group">
+        <svg class="w-5 h-5 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg>
+        <div class="min-w-0">
+          <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold">LinkedIn</p>
+          <p class="text-sm text-gray-200 group-hover:text-cyan-300 font-medium truncate">/in/giancarlomolinagonzalez</p>
+        </div>
+      </a>
+
+      <a href="mailto:gmolina@aurorasi.com" class="flex items-center gap-3 p-3 bg-gray-900 hover:bg-gray-800 border border-gray-800 hover:border-gray-700 rounded-xl transition group">
+        <svg class="w-5 h-5 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        <div class="min-w-0">
+          <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold">Correo</p>
+          <p class="text-sm text-gray-200 group-hover:text-cyan-300 font-medium">gmolina@aurorasi.com</p>
+        </div>
+      </a>
+    </div>
+  `);
 }
 
 async function handleImportBackup(e) {
