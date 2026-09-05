@@ -44,6 +44,9 @@ class Monitor(Base):
     cert_expiry_days = Column(Integer, nullable=True)
     push_token = Column(String(64), unique=True, index=True, default=lambda: uuid.uuid4().hex)
     description = Column(Text, nullable=True)
+    tags = Column(String(500), nullable=True, default="")  # comma-separated labels
+    slow_threshold_ms = Column(Integer, nullable=True)  # alert/resolve slow if ping exceeds
+    ssl_warn_days = Column(Integer, nullable=True)  # notify when cert expires within N days
 
     # Time-scheduled monitoring (active hours / days of week)
     schedule_enabled = Column(Boolean, default=False)

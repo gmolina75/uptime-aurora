@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 
@@ -8,8 +8,15 @@ from app.schemas.auth import SetupCheckResponse, UserCreate, UserLogin, UserResp
 from app.core.security import verify_password, get_password_hash, create_access_token
 from app.core.dependencies import get_current_user
 from app.config import settings
+from app.services.audit import log_action
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else None
 
 @router.get("/setup-check", response_model=SetupCheckResponse)
 async def check_setup_needed(db: AsyncSession = Depends(get_db)):
@@ -21,7 +28,7 @@ async def check_setup_needed(db: AsyncSession = Depends(get_db)):
     }
 
 @router.post("/setup", response_model=TokenResponse)
-async def setup_initial_admin(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
+async def setup_initial_admin(user_in: UserCreate, request: Request, db: AsyncSession = Depends(get_db)):
     """Create initial administrator user during setup wizard."""
     count = await db.scalar(select(func.count(User.id)))
     if count > 0:
@@ -39,6 +46,7 @@ async def setup_initial_admin(user_in: UserCreate, db: AsyncSession = Depends(ge
     db.add(user)
     await db.commit()
     await db.refresh(user)
+    await log_action(user.username, "initial_setup", ip=_client_ip(request))
 
     token = create_access_token({"sub": user.username, "user_id": user.id})
     return {
@@ -48,7 +56,7 @@ async def setup_initial_admin(user_in: UserCreate, db: AsyncSession = Depends(ge
     }
 
 @router.post("/login", response_model=TokenResponse)
-async def login(credentials: UserLogin, db: AsyncSession = Depends(get_db)):
+async def login(credentials: UserLogin, request: Request, db: AsyncSession = Depends(get_db)):
     """Authenticate with username and password."""
     result = await db.execute(select(User).where(User.username == credentials.username.strip()))
     user = result.scalar_one_or_none()
@@ -67,6 +75,7 @@ async def login(credentials: UserLogin, db: AsyncSession = Depends(get_db)):
         )
 
     token = create_access_token({"sub": user.username, "user_id": user.id})
+    await log_action(user.username, "login", ip=_client_ip(request))
     return {
         "access_token": token,
         "token_type": "bearer",
@@ -111,4 +120,5 @@ async def change_password(
     current_user.password_hash = get_password_hash(payload.new_password)
     await db.commit()
     await db.refresh(current_user)
+    await log_action(current_user.username, "change_password")
     return current_user

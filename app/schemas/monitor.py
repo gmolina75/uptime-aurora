@@ -23,6 +23,9 @@ class MonitorBase(BaseModel):
     dns_resolve_server: Optional[str] = None
     check_cert: bool = True
     description: Optional[str] = None
+    tags: Optional[str] = ""
+    slow_threshold_ms: Optional[int] = None
+    ssl_warn_days: Optional[int] = None
     schedule_enabled: bool = False
     schedule_start: int = Field(default=0, ge=0, le=23)
     schedule_end: int = Field(default=23, ge=0, le=23)
@@ -51,6 +54,9 @@ class MonitorUpdate(BaseModel):
     dns_resolve_server: Optional[str] = None
     check_cert: Optional[bool] = None
     description: Optional[str] = None
+    tags: Optional[str] = None
+    slow_threshold_ms: Optional[int] = None
+    ssl_warn_days: Optional[int] = None
     schedule_enabled: Optional[bool] = None
     schedule_start: Optional[int] = None
     schedule_end: Optional[int] = None

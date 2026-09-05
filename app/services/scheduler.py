@@ -7,7 +7,8 @@ from sqlalchemy import select, delete, func, update
 from app.database import AsyncSessionLocal
 from app.models.monitor import Monitor, MonitorStatus, MonitorType
 from app.models.heartbeat import Heartbeat
-from app.models.notification import Notification
+from app.models.notification import Notification, MonitorNotification
+from app.models.maintenance import Maintenance
 from app.services.checker import CheckerService
 from app.services.notifier import NotifierService
 from app.i18n import get_default_language
@@ -22,6 +23,8 @@ class MonitorScheduler:
         self._tasks: Dict[int, asyncio.Task] = {}
         self._notif_tasks: set = set()
         self._running = False
+        self._slow_state: Dict[int, bool] = {}  # monitor_id -> currently slow?
+        self._ssl_warned: set = set()  # monitor_ids that already warned about SSL
 
     async def start(self):
         """Start monitoring loop for all active monitors."""
@@ -98,6 +101,28 @@ class MonitorScheduler:
         if start > end:
             return hour >= start or hour <= end
         return start <= hour <= end
+
+    @staticmethod
+    def _resolve_notifications(notifications, monitor_notifs, monitor_id):
+        """Return default notifications plus per-monitor associations."""
+        ids = {n.id for n in monitor_notifs}
+        return [n for n in notifications if n.is_default or n.id in ids]
+
+    async def _maintenance_active(self, monitor_id: int, now_utc) -> bool:
+        """Return True if there is an active maintenance window covering `now` for this monitor."""
+        try:
+            async with AsyncSessionLocal() as session:
+                result = await session.execute(
+                    select(Maintenance).where(
+                        Maintenance.monitor_id == monitor_id,
+                        Maintenance.active == True,
+                        Maintenance.start <= now_utc,
+                        Maintenance.end >= now_utc,
+                    )
+                )
+                return result.scalars().first() is not None
+        except Exception:
+            return False
 
     async def _monitor_loop(self, monitor_id: int):
         """Background loop for an individual monitor."""
@@ -330,28 +355,103 @@ class MonitorScheduler:
                     "timestamp": now.isoformat()
                 })
 
-                # Query default and active notifications
+                # Query default + per-monitor associated notifications
                 notif_res = await session.execute(
                     select(Notification).where(Notification.active == True)
                 )
-                notifications = notif_res.scalars().all()
+                all_notifications = notif_res.scalars().all()
+
+                # Per-monitor associations
+                assoc_res = await session.execute(
+                    select(MonitorNotification.notification_id).where(
+                        MonitorNotification.monitor_id == monitor.id
+                    )
+                )
+                notif_ids = set(assoc_res.scalars().all())
+                notifications = [
+                    n for n in all_notifications if n.is_default or n.id in notif_ids
+                ]
 
                 notif_lang = await get_default_language(session)
 
-                for notif in notifications:
-                    task = asyncio.create_task(
-                        NotifierService.send_alert(
-                            notification=notif,
-                            monitor_name=monitor.name,
-                            monitor_url=monitor.url,
-                            is_up=(new_status == MonitorStatus.UP),
-                            status_msg=msg,
-                            ping_ms=ping_ms,
-                            lang=notif_lang
+                # Suppress alerts during maintenance windows
+                in_maint = await self._maintenance_active(monitor.id, now)
+                notify_about_status = status_changed and not in_maint
+
+                if notifications and (notify_about_status):
+                    for notif in notifications:
+                        task = asyncio.create_task(
+                            NotifierService.send_alert(
+                                notification=notif,
+                                monitor_name=monitor.name,
+                                monitor_url=monitor.url,
+                                is_up=(new_status == MonitorStatus.UP),
+                                status_msg=msg,
+                                ping_ms=ping_ms,
+                                lang=notif_lang
+                            )
                         )
-                    )
-                    self._notif_tasks.add(task)
-                    task.add_done_callback(self._notif_tasks.discard)
+                        self._notif_tasks.add(task)
+                        task.add_done_callback(self._notif_tasks.discard)
+
+                # Slow threshold alerts (only when UP and not in maintenance)
+                slow_threshold = monitor.slow_threshold_ms
+                if slow_threshold and notifications and not in_maint and new_status == MonitorStatus.UP:
+                    is_slow_now = (ping_ms or 0) > slow_threshold
+                    was_slow = self._slow_state.get(monitor.id, False)
+                    if is_slow_now and not was_slow:
+                        for notif in notifications:
+                            task = asyncio.create_task(
+                                NotifierService.send_alert(
+                                    notification=notif,
+                                    monitor_name=monitor.name,
+                                    monitor_url=monitor.url,
+                                    is_up=True,
+                                    status_msg=f"SLOW: response {ping_ms}ms > {slow_threshold}ms threshold",
+                                    ping_ms=ping_ms,
+                                    lang=notif_lang
+                                )
+                            )
+                            self._notif_tasks.add(task)
+                            task.add_done_callback(self._notif_tasks.discard)
+                        self._slow_state[monitor.id] = True
+                    elif not is_slow_now and was_slow:
+                        # Recovered from slow
+                        for notif in notifications:
+                            task = asyncio.create_task(
+                                NotifierService.send_alert(
+                                    notification=notif,
+                                    monitor_name=monitor.name,
+                                    monitor_url=monitor.url,
+                                    is_up=True,
+                                    status_msg=f"Speed recovered: {ping_ms}ms below {slow_threshold}ms threshold",
+                                    ping_ms=ping_ms,
+                                    lang=notif_lang
+                                )
+                            )
+                            self._notif_tasks.add(task)
+                            task.add_done_callback(self._notif_tasks.discard)
+                        self._slow_state[monitor.id] = False
+
+                # SSL expiration warning (once per crossing, not in maintenance)
+                ssl_warn_days = monitor.ssl_warn_days
+                if ssl_warn_days and notifications and not in_maint and monitor.cert_expiry_days is not None \
+                        and monitor.id not in self._ssl_warned and 0 <= monitor.cert_expiry_days <= ssl_warn_days:
+                    for notif in notifications:
+                        task = asyncio.create_task(
+                            NotifierService.send_alert(
+                                notification=notif,
+                                monitor_name=monitor.name,
+                                monitor_url=monitor.url,
+                                is_up=True,
+                                status_msg=f"SSL certificate expires in {monitor.cert_expiry_days} days",
+                                ping_ms=ping_ms,
+                                lang=notif_lang
+                            )
+                        )
+                        self._notif_tasks.add(task)
+                        task.add_done_callback(self._notif_tasks.discard)
+                    self._ssl_warned.add(monitor.id)
 
             return {
                 "success": is_up,

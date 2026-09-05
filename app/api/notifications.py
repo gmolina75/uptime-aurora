@@ -5,7 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from app.database import get_db
-from app.models.notification import Notification
+from app.models.notification import Notification, MonitorNotification
+from app.models.monitor import Monitor
 from app.schemas.notification import (
     NotificationCreate,
     NotificationUpdate,
@@ -73,6 +74,70 @@ async def delete_notification(
     await db.delete(notification)
     await db.commit()
     return {"success": True, "message": "Notification deleted"}
+
+@router.get("/monitor/{monitor_id}")
+async def get_monitor_notifications(
+    monitor_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    """Return notifications assigned specifically to a monitor."""
+    monitor = await db.get(Monitor, monitor_id)
+    if not monitor:
+        raise HTTPException(status_code=404, detail="Monitor not found")
+    result = await db.execute(
+        select(Notification).join(MonitorNotification, MonitorNotification.notification_id == Notification.id)
+        .where(MonitorNotification.monitor_id == monitor_id)
+    )
+    return result.scalars().all()
+
+@router.post("/monitor/{monitor_id}/{notification_id}")
+async def assign_notification_to_monitor(
+    monitor_id: int,
+    notification_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    """Assign a notification channel to a specific monitor."""
+    monitor = await db.get(Monitor, monitor_id)
+    if not monitor:
+        raise HTTPException(status_code=404, detail="Monitor not found")
+    notif = await db.get(Notification, notification_id)
+    if not notif:
+        raise HTTPException(status_code=404, detail="Notification not found")
+
+    existing = await db.execute(
+        select(MonitorNotification).where(
+            MonitorNotification.monitor_id == monitor_id,
+            MonitorNotification.notification_id == notification_id,
+        )
+    )
+    if existing.scalar_one_or_none():
+        return {"ok": True, "assigned": True}
+
+    db.add(MonitorNotification(monitor_id=monitor_id, notification_id=notification_id))
+    await db.commit()
+    return {"ok": True, "assigned": True}
+
+@router.delete("/monitor/{monitor_id}/{notification_id}")
+async def unassign_notification_from_monitor(
+    monitor_id: int,
+    notification_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    """Remove a notification channel from a specific monitor."""
+    existing = await db.execute(
+        select(MonitorNotification).where(
+            MonitorNotification.monitor_id == monitor_id,
+            MonitorNotification.notification_id == notification_id,
+        )
+    )
+    row = existing.scalar_one_or_none()
+    if row:
+        await db.delete(row)
+        await db.commit()
+    return {"ok": True, "assigned": False}
 
 @router.get("/telegram/get-updates")
 async def get_telegram_updates(

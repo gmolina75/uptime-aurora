@@ -20,6 +20,8 @@ from app.api import (
     incidents,
     settings as settings_api,
     users,
+    audit,
+    maintenance,
     ws
 )
 
@@ -90,6 +92,8 @@ app.include_router(status_pages.router)
 app.include_router(incidents.router)
 app.include_router(settings_api.router)
 app.include_router(users.router)
+app.include_router(audit.router)
+app.include_router(maintenance.router)
 app.include_router(ws.router)
 
 # Web Page Routes

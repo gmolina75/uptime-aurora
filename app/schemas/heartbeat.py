@@ -16,8 +16,13 @@ class HeartbeatResponse(BaseModel):
 class MonitorStatsResponse(BaseModel):
     monitor_id: int
     uptime_24h: float
+    uptime_7d: Optional[float] = None
     uptime_30d: float
     avg_ping_24h: Optional[float] = None
+    p50_24h: Optional[float] = None
+    p95_24h: Optional[float] = None
+    p50_7d: Optional[float] = None
+    p95_7d: Optional[float] = None
     heartbeats_count: int
     cert_expiry_days: Optional[int] = None
     heartbeats: List[HeartbeatResponse]

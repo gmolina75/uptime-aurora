@@ -29,6 +29,8 @@ async def get_db():
 
 async def init_db():
     async with engine.begin() as conn:
+        # Import models so all tables are registered before create_all
+        import app.models  # noqa: F401
         # Enable foreign keys and WAL mode for SQLite
         await conn.execute(sqlalchemy_text("PRAGMA foreign_keys = ON;"))
         await conn.execute(sqlalchemy_text("PRAGMA journal_mode = WAL;"))
@@ -37,6 +39,7 @@ async def init_db():
         await _migrate_users_language(conn)
         await _migrate_monitors_protocol(conn)
         await _migrate_monitors_schedule(conn)
+        await _migrate_monitors_v2(conn)
 
 
 async def _migrate_users_language(conn):
@@ -61,5 +64,15 @@ async def _migrate_monitors_schedule(conn):
         await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN schedule_end INTEGER DEFAULT 23"))
     if columns and "schedule_days" not in columns:
         await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN schedule_days VARCHAR(30) DEFAULT '1,2,3,4,5,6,7'"))
+
+async def _migrate_monitors_v2(conn):
+    columns = [row[1] for row in (await conn.execute(sqlalchemy_text("PRAGMA table_info(monitors)"))).fetchall()]
+    if columns and "tags" not in columns:
+        await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN tags VARCHAR(500) DEFAULT ''"))
+    if columns and "slow_threshold_ms" not in columns:
+        await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN slow_threshold_ms INTEGER"))
+    if columns and "ssl_warn_days" not in columns:
+        await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN ssl_warn_days INTEGER"))
+
 
 from sqlalchemy import text as sqlalchemy_text

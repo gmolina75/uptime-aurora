@@ -764,7 +764,7 @@ function renderMonitorList() {
         </div>
 
         <div class="flex items-center justify-between text-[11px] text-gray-400 mb-2">
-          <span class="uppercase tracking-wider font-semibold text-gray-500">${m.type}</span>
+          <span class="uppercase tracking-wider font-semibold text-gray-500">${m.type}${m.tags ? ` <span class="text-cyan-400 normal-case">· ${escapeHtml(m.tags)}</span>` : ''}</span>
           <span>${m.uptime_24h !== undefined ? `${m.uptime_24h}%` : '100%'}</span>
         </div>
 
@@ -863,6 +863,11 @@ function renderMonitorDetails(data) {
           Edit
         </button>
 
+        <button onclick="openMonitorNotificationsModal(${data.id})" class="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm font-medium rounded-lg border border-gray-700 transition flex items-center gap-1.5" title="Assign notification channels to this monitor">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+          Notifications
+        </button>
+
         <button onclick="deleteMonitor(${data.id})" class="p-2 bg-gray-800 hover:bg-rose-900/50 text-gray-400 hover:text-rose-400 rounded-lg border border-gray-700 transition" title="Delete Monitor">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
         </button>
@@ -909,15 +914,37 @@ function renderMonitorDetails(data) {
         </div>
       </div>
 
-      <div class="glass-panel p-4">
-        <span class="text-xs text-gray-400 uppercase tracking-wider font-medium">SSL Certificate</span>
-        <div class="text-2xl font-bold mt-1 ${data.cert_expiry_days !== null && data.cert_expiry_days !== undefined ? (data.cert_expiry_days < 15 ? 'text-rose-400' : 'text-emerald-400') : 'text-gray-400'}">
-          ${data.cert_expiry_days !== null && data.cert_expiry_days !== undefined ? `${data.cert_expiry_days} Days` : 'N/A'}
+<div class="glass-panel p-4">
+          <span class="text-xs text-gray-400 uppercase tracking-wider font-medium">SSL Certificate</span>
+          <div class="text-2xl font-bold mt-1 ${data.cert_expiry_days !== null && data.cert_expiry_days !== undefined ? (data.cert_expiry_days < 15 ? 'text-rose-400' : 'text-emerald-400') : 'text-gray-400'}">
+            ${data.cert_expiry_days !== null && data.cert_expiry_days !== undefined ? `${data.cert_expiry_days} Days` : 'N/A'}
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- Heartbeat Bars Visualizer -->
+      <!-- Extended Metrics: 7d uptime + latency percentiles -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+        <div class="glass-panel p-4">
+          <span class="text-xs text-gray-400 uppercase tracking-wider font-medium">Uptime (7d)</span>
+          <div class="text-2xl font-bold mt-1 ${(data.uptime_7d ?? 100) >= 99 ? 'text-emerald-400' : ((data.uptime_7d ?? 100) >= 90 ? 'text-amber-400' : 'text-rose-400')}">
+            ${data.uptime_7d !== undefined ? data.uptime_7d : 100}%
+          </div>
+        </div>
+        <div class="glass-panel p-4">
+          <span class="text-xs text-gray-400 uppercase tracking-wider font-medium">Latency p50 (24h)</span>
+          <div class="text-2xl font-bold text-cyan-400 mt-1">${data.p50_24h ? `${data.p50_24h} ms` : 'N/A'}</div>
+        </div>
+        <div class="glass-panel p-4">
+          <span class="text-xs text-gray-400 uppercase tracking-wider font-medium">Latency p95 (24h)</span>
+          <div class="text-2xl font-bold text-cyan-400 mt-1">${data.p95_24h ? `${data.p95_24h} ms` : 'N/A'}</div>
+        </div>
+        <div class="glass-panel p-4">
+          <span class="text-xs text-gray-400 uppercase tracking-wider font-medium">Latency p95 (7d)</span>
+          <div class="text-2xl font-bold text-cyan-400 mt-1">${data.p95_7d ? `${data.p95_7d} ms` : 'N/A'}</div>
+        </div>
+      </div>
+
+      <!-- Heartbeat Bars Visualizer -->
     <div class="glass-panel p-5 mt-6">
       <div class="flex items-center justify-between mb-3">
         <h4 class="font-bold text-sm text-gray-200">Recent Checks (Last 60 Heartbeats)</h4>
@@ -1230,6 +1257,27 @@ function openMonitorFormModal(monitor) {
         </div>
       </details>
 
+      <!-- Alerts & Tags -->
+      <details class="bg-gray-900/80 border border-gray-800 rounded-lg p-3 text-sm">
+        <summary class="font-semibold text-gray-300 cursor-pointer">Alerts & Tags</summary>
+        <div class="space-y-3 pt-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Tags (comma separated)</label>
+            <input type="text" id="m-tags" value="${escapeHtml(monitor?.tags || '')}" placeholder="prod, web, backend" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Slow Threshold (ms)</label>
+              <input type="number" id="m-slow-threshold" min="0" value="${monitor?.slow_threshold_ms ?? ''}" placeholder="e.g. 1000" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">SSL Warn (days)</label>
+              <input type="number" id="m-ssl-warn" min="1" value="${monitor?.ssl_warn_days ?? ''}" placeholder="e.g. 14" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" />
+            </div>
+          </div>
+        </div>
+      </details>
+
       <!-- Schedule (monitoring window) -->
       <details class="bg-gray-900/80 border border-gray-800 rounded-lg p-3 text-sm">
         <summary class="font-semibold text-gray-300 cursor-pointer">Schedule (Only Monitor During This Window)</summary>
@@ -1316,6 +1364,11 @@ async function handleSaveMonitor(e, monitorId) {
   const schedule_end = parseInt(document.getElementById("m-schedule-end")?.value ?? "23", 10) || 0;
   const schedule_days = Array.from(document.querySelectorAll('#m-schedule-days input[type="checkbox"]:checked'))
     .map(cb => cb.value).join(",") || "1,2,3,4,5,6,7";
+  const tags = document.getElementById("m-tags")?.value || "";
+  const slow_val = document.getElementById("m-slow-threshold")?.value;
+  const slow_threshold_ms = slow_val ? parseInt(slow_val, 10) : null;
+  const ssl_val = document.getElementById("m-ssl-warn")?.value;
+  const ssl_warn_days = ssl_val ? parseInt(ssl_val, 10) : null;
 
   const payload = {
     name,
@@ -1337,7 +1390,10 @@ async function handleSaveMonitor(e, monitorId) {
     schedule_enabled,
     schedule_start,
     schedule_end,
-    schedule_days
+    schedule_days,
+    tags,
+    slow_threshold_ms,
+    ssl_warn_days
   };
 
   try {
@@ -1357,6 +1413,52 @@ async function handleSaveMonitor(e, monitorId) {
 }
 
 // --- Notifications Modal ---
+async function openMonitorNotificationsModal(monitorId) {
+  try {
+    const [all, assigned] = await Promise.all([
+      apiCall("/api/notifications"),
+      apiCall(`/api/notifications/monitor/${monitorId}`)
+    ]);
+    const monitor = state.monitors.find(m => m.id === monitorId);
+    const assignedIds = new Set(assigned.map(n => n.id));
+    openModal(`
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-white">Notifications for ${escapeHtml(monitor?.name || ('#'+monitorId))}</h3>
+        <button onclick="closeModal()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold rounded-lg">Close</button>
+      </div>
+      <p class="text-xs text-gray-400 mb-3">Default channels are applied to all monitors automatically. Assign extra channels to this monitor only.</p>
+      <div class="space-y-2 max-h-96 overflow-y-auto">
+        ${all.length === 0 ? '<p class="text-gray-400 text-sm py-6 text-center">No notification channels configured.</p>' : all.map(n => `
+          <div class="flex items-center justify-between p-3 bg-gray-900 border border-gray-800 rounded-xl">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-semibold text-gray-200 text-sm truncate">${escapeHtml(n.name)}</span>
+              <span class="px-2 py-0.5 rounded bg-gray-800 text-cyan-400 text-xs uppercase font-mono">${n.type}</span>
+              ${n.is_default ? '<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 text-[10px] uppercase font-mono">Default</span>' : ''}
+            </div>
+            <input type="checkbox" ${assignedIds.has(n.id) ? 'checked' : ''} onchange="toggleMonitorNotification(${monitorId}, ${n.id}, this.checked)" class="rounded bg-gray-800 border-gray-700" />
+          </div>
+        `).join('')}
+      </div>
+    `);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function toggleMonitorNotification(monitorId, notificationId, on) {
+  try {
+    if (on) {
+      await apiCall(`/api/notifications/monitor/${monitorId}/${notificationId}`, "POST");
+    } else {
+      await apiCall(`/api/notifications/monitor/${monitorId}/${notificationId}`, "DELETE");
+    }
+    showToast(on ? "Channel assigned to monitor" : "Channel removed from monitor", "success");
+  } catch (err) {
+    showToast(err.message, "error");
+    openMonitorNotificationsModal(monitorId);
+  }
+}
+
 async function openNotificationsModal() {
   try {
     const list = await apiCall("/api/notifications");
@@ -1817,6 +1919,18 @@ async function openSettingsModal() {
           <p class="text-xs text-gray-400">Create and manage user accounts, roles, and access.</p>
           <button onclick="openUsersModal()" class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg">Manage Users</button>
         </div>
+
+        <div class="p-4 bg-gray-900 border border-gray-800 rounded-xl space-y-3">
+          <h4 class="font-bold text-sm text-gray-200">Maintenance Windows</h4>
+          <p class="text-xs text-gray-400">Suppress alerts for selected monitors during scheduled periods.</p>
+          <button onclick="openMaintenanceModal()" class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg">Manage Maintenance</button>
+        </div>
+
+        <div class="p-4 bg-gray-900 border border-gray-800 rounded-xl space-y-3">
+          <h4 class="font-bold text-sm text-gray-200">Audit Log</h4>
+          <p class="text-xs text-gray-400">Review recent logins and administrative actions.</p>
+          <button onclick="openAuditLogModal()" class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg">View Audit Log</button>
+        </div>
         ` : ''}
 
         <!-- System Info -->
@@ -1971,6 +2085,108 @@ async function toggleUserAdmin(id, is_admin) {
     await apiCall(`/api/users/${id}`, "PUT", { is_admin });
     showToast("User updated", "success");
     openUsersModal();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function openMaintenanceModal() {
+  try {
+    const [windows, monitors] = await Promise.all([apiCall("/api/maintenance"), apiCall("/api/monitors")]);
+    const fmt = (dt) => dt ? new Date(dt).toLocaleString([], { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    openModal(`
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-white">Maintenance Windows</h3>
+        <button onclick="closeModal()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold rounded-lg">Close</button>
+      </div>
+
+      <form id="maintenance-form" onsubmit="createMaintenance(event)" class="p-3 bg-gray-900 border border-gray-800 rounded-xl space-y-2 mb-4">
+        <h4 class="font-bold text-sm text-cyan-300">Schedule Maintenance</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select id="mt-monitor" required class="px-3 py-2 bg-gray-800 border border-gray-700 rounded text-sm text-gray-200">
+            <option value="">-- Select monitor --</option>
+            ${monitors.map(m => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('')}
+          </select>
+          <input type="text" id="mt-name" placeholder="Reason (optional)" class="px-3 py-2 bg-gray-800 border border-gray-700 rounded text-sm text-gray-200" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input type="datetime-local" id="mt-start" required class="px-3 py-2 bg-gray-800 border border-gray-700 rounded text-sm text-gray-200" />
+          <input type="datetime-local" id="mt-end" required class="px-3 py-2 bg-gray-800 border border-gray-700 rounded text-sm text-gray-200" />
+        </div>
+        <button type="submit" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg">Create</button>
+      </form>
+
+      <div class="space-y-2 max-h-80 overflow-y-auto">
+        ${windows.length === 0 ? '<p class="text-gray-400 text-sm py-6 text-center">No maintenance windows scheduled.</p>' : windows.map(w => {
+          const mon = monitors.find(m => m.id === w.monitor_id);
+          return `
+          <div class="p-3 bg-gray-900 border border-gray-800 rounded-xl flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-sm text-gray-200 truncate">${mon ? escapeHtml(mon.name) : '#'+w.monitor_id}</span>
+                ${w.active ? '<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 text-[10px] uppercase font-mono">Active</span>' : '<span class="px-2 py-0.5 rounded bg-gray-800 text-gray-400 text-[10px] uppercase font-mono">Off</span>'}
+              </div>
+              <p class="text-xs text-gray-400 mt-0.5">${w.name ? escapeHtml(w.name) + ' · ' : ''}${fmt(w.start)} → ${fmt(w.end)}</p>
+            </div>
+            <button onclick="deleteMaintenance(${w.id})" class="px-2.5 py-1 bg-gray-800 hover:bg-rose-900/60 text-gray-300 text-xs rounded border border-gray-700">Delete</button>
+          </div>`;
+        }).join('')}
+      </div>
+    `);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function createMaintenance(e) {
+  e.preventDefault();
+  const monitor_id = parseInt(document.getElementById("mt-monitor").value, 10);
+  const name = document.getElementById("mt-name").value.trim() || "";
+  const start = new Date(document.getElementById("mt-start").value).toISOString();
+  const end = new Date(document.getElementById("mt-end").value).toISOString();
+  try {
+    await apiCall("/api/maintenance", "POST", { monitor_id, name, start, end, active: true });
+    showToast("Maintenance window created", "success");
+    openMaintenanceModal();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function deleteMaintenance(id) {
+  try {
+    await apiCall(`/api/maintenance/${id}`, "DELETE");
+    showToast("Maintenance window deleted", "success");
+    openMaintenanceModal();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function openAuditLogModal() {
+  try {
+    const log = await apiCall("/api/audit/log?limit=200");
+    const fmt = (dt) => dt ? new Date(dt).toLocaleString() : '';
+    openModal(`
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-white">Audit Log</h3>
+        <button onclick="closeModal()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold rounded-lg">Close</button>
+      </div>
+      <div class="space-y-1.5 max-h-[28rem] overflow-y-auto">
+        ${log.length === 0 ? '<p class="text-gray-400 text-sm py-6 text-center">No audit entries yet.</p>' : log.map(e => `
+          <div class="flex items-center justify-between px-3 py-2 bg-gray-900 border border-gray-800 rounded-lg text-xs">
+            <div class="min-w-0">
+              <span class="text-cyan-300 font-mono font-semibold">${escapeHtml(e.username || 'system')}</span>
+              <span class="text-gray-300"> → ${escapeHtml(e.action)}</span>
+              ${e.detail ? `<span class="text-gray-500"> · ${escapeHtml(e.detail)}</span>` : ''}
+            </div>
+            <div class="shrink-0 text-gray-500 font-mono ml-3">
+              ${e.ip ? escapeHtml(e.ip) + ' · ' : ''}${fmt(e.created_at)}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `);
   } catch (err) {
     showToast(err.message, "error");
   }
