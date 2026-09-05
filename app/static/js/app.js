@@ -285,6 +285,7 @@ function applyI18n(html) {
   clean = clean.replace(/\s+on(?:click|change|submit|input|load|select)="[^"]*"/g, protect);
   clean = clean.replace(/\s+id="[^"]*"/g, protect);
   clean = clean.replace(/\s+for="[^"]*"/g, protect);
+  clean = clean.replace(/\s+data-help-key="[^"]*"/g, protect);
 
   let out = I18N_ES_ENTRIES.reduce((res, en) => res.split(en).join(I18N_ES[en]), clean);
   out = out.replace(/\u0000(\d+)\u0000/g, (m, idx) => protectedTokens[+idx]);
@@ -1209,6 +1210,96 @@ function closeModal() {
 }
 
 // --- Add / Edit Monitor Modal ---
+const FIELD_HELP = {
+  es: {
+    type: "Define cómo se verifica el monitor. HTTP(s) prueba un sitio web por HTTP/HTTPS; TCP Port abre una conexión a un puerto; Ping envía una comprobación ICMP/Socket; DNS consulta un registro DNS; Keyword busca texto en una página HTTP; Push recibe heartbeats enviados desde fuera.",
+    name: "Nombre visible del monitor que aparece en la lista, tarjetas y notificaciones. Usa un nombre descriptivo, p. ej. 'Producción Web'.",
+    url: "Dirección del servicio a verificar. En HTTP(s) y Keyword usa un URL completo (https://ejemplo.com). En TCP/Ping/DNS usa hostname o IP (ejemplo.com o 1.2.3.4).",
+    port: "Puerto en el que escucha el servicio. Ejemplos: 80 (HTTP), 443 (HTTPS), 3306 (MySQL), 22 (SSH).",
+    protocol: "Protocolo de transporte de la verificación de puerto. TCP abre una conexión; UDP envía un datagrama y espera respuesta o error ICMP.",
+    keyword: "Texto que debe aparecer en la respuesta de la página para considerar el monitor activo. Si la página responde pero no contiene el texto, el monitor se marca caído.",
+    dns_type: "Tipo de registro DNS a consultar: A (IPv4), AAAA (IPv6), CNAME (alias), MX (correo), TXT (texto). El monitor queda activo si el registro existe.",
+    dns_server: "Servidor DNS personalizado de consulta (opcional). Déjalo vacío para usar 8.8.8.8 y 1.1.1.1. Formato: IP, p. ej. 1.1.1.1.",
+    interval: "Cada cuántos segundos se ejecuta la comprobación. Mínimo 10. Ejemplo: 60 = verifica una vez por minuto.",
+    retries: "Número de intentos fallidos consecutivos antes de marcar el monitor como caído. Ayuda a evitar alarmas falsas por caídas momentáneas.",
+    timeout: "Tiempo máximo de espera en segundos para que la comprobación responda antes de considerarla fallida. Cada intento usa este límite.",
+    http_method: "Método HTTP de la petición: GET para consultar, POST/PUT/PATCH para enviar datos, HEAD solo encabezados, DELETE para eliminar.",
+    status_codes: "Rangos o códigos de estado HTTP considerados éxito. Ejemplos: 200-299 o '200-299, 301, 302'. Si la respuesta cae fuera, el monitor se marca caído.",
+    headers: "Encabezados HTTP en formato JSON que se envían con la petición (p. ej. autenticación o User-Agent). Formato: {\"Authorization\": \"Bearer ...\"}.",
+    body: "Cuerpo de la petición (JSON) para métodos POST/PUT/PATCH. Se envía tal cual como datos de la petición.",
+    tags: "Etiquetas libres separadas por coma para agrupar y organizar monitores, p. ej. prod, web, backend. Se usan para filtrar la lista.",
+    slow_threshold: "Umbral de lentitud en milisegundos (ms). Si la respuesta tarda más, se envía una alerta 'SLOW'. Ej.: 1000 = avisar si supera 1 segundo. Vacío = deshabilitado.",
+    ssl_warn: "Días antes del vencimiento del certificado SSL en que se avisa 'SSL expira en X días'. Si ya venció se envía una alerta crítica. Ej.: 14 = avisar a partir de 14 días. Vacío = deshabilitado.",
+    alerts: "Sección de alertas y organización: etiquetas para agrupar, umbral de lentitud (SLOW) y aviso de vencimiento SSL.",
+    schedule: "Ventana de tiempo en la que el monitor está activo. Fuera de la ventana no se hacen comprobaciones ni se envían alertas.",
+    schedule_enabled: "Marca esta casilla para limitar el monitoreo a un horario específico. Desmarcada = monitoreo 24/7 ininterrumpido.",
+    schedule_start: "Hora de inicio (0-23) de la ventana de monitoreo. Ej.: 9 = empieza a las 09:00 (hora local del servidor).",
+    schedule_end: "Hora de fin (0-23) de la ventana de monitoreo. Si es menor que la de inicio, la ventana cruza la medianoche (22:00 → 06:00).",
+    schedule_days: "Días de la semana en que se aplica la ventana de monitoreo. Marca los días deseados; por defecto todos (L-D).",
+    advanced: "Opciones avanzadas de la petición HTTP: método, códigos de estado aceptados, encabezados y cuerpo. Útil para APIs con autenticación."
+  },
+  en: {
+    type: "Defines how the monitor is checked. HTTP(s) tests a website over HTTP/HTTPS; TCP Port opens a connection to a port; Ping sends an ICMP/Socket probe; DNS queries a DNS record; Keyword looks for text in an HTTP page; Push receives heartbeats sent from outside.",
+    name: "Visible monitor name shown in the list, cards and notifications. Use a descriptive name, e.g. 'Production Web'.",
+    url: "Address of the service to check. For HTTP(s) and Keyword use a full URL (https://example.com). For TCP/Ping/DNS use a hostname or IP (example.com or 1.2.3.4).",
+    port: "Port where the service listens. Examples: 80 (HTTP), 443 (HTTPS), 3306 (MySQL), 22 (SSH).",
+    protocol: "Transport protocol for the port check. TCP opens a connection; UDP sends a datagram and waits for a reply or ICMP error.",
+    keyword: "Text that must appear in the page response for the monitor to be up. If the page replies but does not contain the text, the monitor goes down.",
+    dns_type: "DNS record type to query: A (IPv4), AAAA (IPv6), CNAME (alias), MX (mail), TXT (text). The monitor is up if the record exists.",
+    dns_server: "Custom DNS server for the query (optional). Leave empty to use 8.8.8.8 and 1.1.1.1. Format: IP, e.g. 1.1.1.1.",
+    interval: "How often the check runs in seconds. Minimum 10. Example: 60 = checks once per minute.",
+    retries: "Consecutive failed attempts before the monitor is marked down. Helps avoid false alarms from brief outages.",
+    timeout: "Maximum wait in seconds for the check to respond before it is considered failed. Each attempt uses this limit.",
+    http_method: "HTTP method of the request: GET to read, POST/PUT/PATCH to send data, HEAD for headers only, DELETE to remove.",
+    status_codes: "HTTP status codes/ranges considered success. Examples: 200-299 or '200-299, 301, 302'. If the response is outside, the monitor goes down.",
+    headers: "HTTP headers in JSON format sent with the request (e.g. auth or User-Agent). Format: {\"Authorization\": \"Bearer ...\"}.",
+    body: "Request body (JSON) for POST/PUT/PATCH methods. Sent as-is as request data.",
+    tags: "Free-form comma separated tags to group and organize monitors, e.g. prod, web, backend. Used to filter the list.",
+    slow_threshold: "Slowness threshold in milliseconds (ms). If the response takes longer, a 'SLOW' alert is sent. E.g.: 1000 = warn above 1 second. Empty = disabled.",
+    ssl_warn: "Days before SSL certificate expiry when 'SSL expires in X days' is warned. If already expired, a critical alert is sent. E.g.: 14 = warn from 14 days. Empty = disabled.",
+    alerts: "Alerts and organization section: tags to group, slowness threshold (SLOW) and SSL expiry warning.",
+    schedule: "Time window during which the monitor is active. Outside the window no checks or alerts are performed.",
+    schedule_enabled: "Check this box to limit monitoring to a specific schedule. Unchecked = 24/7 uninterrupted monitoring.",
+    schedule_start: "Start hour (0-23) of the monitoring window. E.g.: 9 = starts at 09:00 (server local time).",
+    schedule_end: "End hour (0-23) of the monitoring window. If lower than start, the window crosses midnight (22:00 → 06:00).",
+    schedule_days: "Days of the week when the monitoring window applies. Check the desired days; all days by default (Mon-Sun).",
+    advanced: "Advanced HTTP request options: method, accepted status codes, headers and body. Useful for APIs with authentication."
+  }
+};
+
+function fieldHelp(key) {
+  return `<span class="help-icon" data-help-key="${key}" role="button" tabindex="0" aria-label="?">?</span>`;
+}
+
+function showFieldHelp(el) {
+  hideFieldHelp();
+  const key = el.getAttribute("data-help-key");
+  const lang = state.lang === "en" ? "en" : "es";
+  const text = (FIELD_HELP[lang] && FIELD_HELP[lang][key]) || FIELD_HELP.es[key] || "";
+  if (!text) return;
+  const tip = document.createElement("div");
+  tip.id = "ua-help-popover";
+  tip.className = "help-popover";
+  tip.textContent = text;
+
+  const rect = el.getBoundingClientRect();
+  document.body.appendChild(tip);
+  const tw = tip.offsetWidth;
+  const th = tip.offsetHeight;
+  let left = rect.left + rect.width / 2 - tw / 2;
+  let top = rect.bottom + 8;
+  if (left + tw > window.innerWidth - 8) left = window.innerWidth - tw - 8;
+  if (left < 8) left = 8;
+  if (top + th > window.innerHeight - 8) top = rect.top - th - 8;
+  tip.style.left = left + "px";
+  tip.style.top = top + "px";
+}
+
+function hideFieldHelp() {
+  const tip = document.getElementById("ua-help-popover");
+  if (tip) tip.remove();
+}
+
 function openAddMonitorModal() {
   openMonitorFormModal(null);
 }
@@ -1227,7 +1318,7 @@ function openMonitorFormModal(monitor) {
     <h3 class="text-xl font-bold text-white mb-4">${isEdit ? 'Edit Monitor' : 'Add New Monitor'}</h3>
     <form id="monitor-form" onsubmit="handleSaveMonitor(event, ${isEdit ? monitor.id : 'null'})" class="space-y-4">
       <div>
-        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Monitor Type</label>
+        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Monitor Type ${fieldHelp('type')}</label>
         <select id="m-type" onchange="handleMonitorTypeChange(this.value)" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200">
           <option value="http" ${mType === 'http' ? 'selected' : ''}>HTTP(s)</option>
           <option value="port" ${mType === 'port' ? 'selected' : ''}>TCP Port</option>
@@ -1239,22 +1330,22 @@ function openMonitorFormModal(monitor) {
       </div>
 
       <div>
-        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Friendly Name</label>
+        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Friendly Name ${fieldHelp('name')}</label>
         <input type="text" id="m-name" required value="${escapeHtml(monitor?.name || '')}" placeholder="My Production Website" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
       </div>
 
       <div id="m-url-group">
-        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1" id="m-url-label">URL / Hostname</label>
+        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1" id="m-url-label">URL / Hostname ${fieldHelp('url')}</label>
         <input type="text" id="m-url" value="${escapeHtml(monitor?.url || '')}" placeholder="https://example.com" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
       </div>
 
       <div id="m-port-group" class="${mType === 'port' ? '' : 'hidden'} grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Port</label>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Port ${fieldHelp('port')}</label>
           <input type="number" id="m-port" value="${monitor?.port || 80}" placeholder="80, 443, 3306" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Protocol</label>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Protocol ${fieldHelp('protocol')}</label>
           <select id="m-protocol" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200">
             <option value="tcp" ${(monitor?.protocol || 'tcp') === 'tcp' ? 'selected' : ''}>TCP</option>
             <option value="udp" ${(monitor?.protocol || 'tcp') === 'udp' ? 'selected' : ''}>UDP</option>
@@ -1263,13 +1354,13 @@ function openMonitorFormModal(monitor) {
       </div>
 
       <div id="m-keyword-group" class="${mType === 'keyword' ? '' : 'hidden'}">
-        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Keyword to Match</label>
+        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Keyword to Match ${fieldHelp('keyword')}</label>
         <input type="text" id="m-keyword" value="${escapeHtml(monitor?.keyword || '')}" placeholder="Welcome, Success, OK..." class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
       </div>
 
       <div id="m-dns-group" class="${mType === 'dns' ? '' : 'hidden'} grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Record Type</label>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Record Type ${fieldHelp('dns_type')}</label>
           <select id="m-dns-type" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200">
             <option value="A" ${monitor?.dns_resolve_type === 'A' ? 'selected' : ''}>A</option>
             <option value="AAAA" ${monitor?.dns_resolve_type === 'AAAA' ? 'selected' : ''}>AAAA</option>
@@ -1279,33 +1370,33 @@ function openMonitorFormModal(monitor) {
           </select>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Custom DNS Server (Optional)</label>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Custom DNS Server (Optional) ${fieldHelp('dns_server')}</label>
           <input type="text" id="m-dns-server" value="${escapeHtml(monitor?.dns_resolve_server || '')}" placeholder="1.1.1.1, 8.8.8.8" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
         </div>
       </div>
 
       <div class="grid grid-cols-3 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Interval (Sec)</label>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Interval (Sec) ${fieldHelp('interval')}</label>
           <input type="number" id="m-interval" required min="10" value="${monitor?.interval || 60}" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Retries</label>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Retries ${fieldHelp('retries')}</label>
           <input type="number" id="m-retries" min="0" max="10" value="${monitor?.max_retries !== undefined ? monitor.max_retries : 1}" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Timeout (Sec)</label>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Timeout (Sec) ${fieldHelp('timeout')}</label>
           <input type="number" id="m-timeout" min="1" max="120" value="${monitor?.timeout || 30}" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
         </div>
       </div>
 
       <!-- Advanced HTTP Accordion -->
       <details class="bg-gray-900/80 border border-gray-800 rounded-lg p-3 text-sm">
-        <summary class="font-semibold text-gray-300 cursor-pointer">Advanced Options (HTTP Method, Headers, Status Codes)</summary>
+        <summary class="font-semibold text-gray-300 cursor-pointer">Advanced Options (HTTP Method, Headers, Status Codes) ${fieldHelp('advanced')}</summary>
         <div class="space-y-3 pt-3">
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">HTTP Method</label>
+              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">HTTP Method ${fieldHelp('http_method')}</label>
               <select id="m-method" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200">
                 <option value="GET" ${monitor?.method === 'GET' ? 'selected' : ''}>GET</option>
                 <option value="POST" ${monitor?.method === 'POST' ? 'selected' : ''}>POST</option>
@@ -1316,16 +1407,16 @@ function openMonitorFormModal(monitor) {
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Accepted Status Codes</label>
+              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Accepted Status Codes ${fieldHelp('status_codes')}</label>
               <input type="text" id="m-statuscodes" value="${escapeHtml(monitor?.accepted_statuscodes || '200-299')}" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" />
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Headers (JSON)</label>
+            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Headers (JSON) ${fieldHelp('headers')}</label>
             <textarea id="m-headers" rows="2" placeholder='{"Authorization": "Bearer ...", "User-Agent": "..."}' class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs font-mono text-gray-200">${escapeHtml(monitor?.headers || '')}</textarea>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Request Body</label>
+            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Request Body ${fieldHelp('body')}</label>
             <textarea id="m-body" rows="2" placeholder='{"key": "value"}' class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs font-mono text-gray-200">${escapeHtml(monitor?.body || '')}</textarea>
           </div>
         </div>
@@ -1333,19 +1424,19 @@ function openMonitorFormModal(monitor) {
 
       <!-- Alerts & Tags -->
       <details class="bg-gray-900/80 border border-gray-800 rounded-lg p-3 text-sm">
-        <summary class="font-semibold text-gray-300 cursor-pointer">Alerts & Tags</summary>
+        <summary class="font-semibold text-gray-300 cursor-pointer">Alerts & Tags ${fieldHelp('alerts')}</summary>
         <div class="space-y-3 pt-3">
           <div>
-            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Tags (comma separated)</label>
+            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Tags (comma separated) ${fieldHelp('tags')}</label>
             <input type="text" id="m-tags" value="${escapeHtml(monitor?.tags || '')}" placeholder="prod, web, backend" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Slow Threshold (ms)</label>
+              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Slow Threshold (ms) ${fieldHelp('slow_threshold')}</label>
               <input type="number" id="m-slow-threshold" min="0" value="${monitor?.slow_threshold_ms ?? ''}" placeholder="e.g. 1000" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">SSL Warn (days)</label>
+              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">SSL Warn (days) ${fieldHelp('ssl_warn')}</label>
               <input type="number" id="m-ssl-warn" min="1" value="${monitor?.ssl_warn_days ?? ''}" placeholder="e.g. 14" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" />
             </div>
           </div>
@@ -1354,28 +1445,28 @@ function openMonitorFormModal(monitor) {
 
       <!-- Schedule (monitoring window) -->
       <details class="bg-gray-900/80 border border-gray-800 rounded-lg p-3 text-sm">
-        <summary class="font-semibold text-gray-300 cursor-pointer">Schedule (Only Monitor During This Window)</summary>
+        <summary class="font-semibold text-gray-300 cursor-pointer">Schedule (Only Monitor During This Window) ${fieldHelp('schedule')}</summary>
         <div class="space-y-3 pt-3">
           <label class="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" id="m-schedule-enabled" ${monitor?.schedule_enabled ? 'checked' : ''} class="rounded bg-gray-800 border-gray-700" />
-            <span class="text-gray-300">Enable time-based monitoring schedule</span>
+            <span class="text-gray-300">Enable time-based monitoring schedule ${fieldHelp('schedule_enabled')}</span>
           </label>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Start Hour (24h)</label>
+              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Start Hour (24h) ${fieldHelp('schedule_start')}</label>
               <select id="m-schedule-start" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200">
                 ${Array.from({length: 24}, (_, h) => `<option value="${h}" ${(monitor?.schedule_start ?? 0) === h ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">End Hour (24h)</label>
+              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">End Hour (24h) ${fieldHelp('schedule_end')}</label>
               <select id="m-schedule-end" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200">
                 ${Array.from({length: 24}, (_, h) => `<option value="${h}" ${(monitor?.schedule_end ?? 23) === h ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}
               </select>
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1.5">Active Days</label>
+            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1.5">Active Days ${fieldHelp('schedule_days')}</label>
             <div class="flex flex-wrap gap-2" id="m-schedule-days">
               ${(() => { const sel = new Set((monitor?.schedule_days || "1,2,3,4,5,6,7").split(",").map(s => s.trim())); const names = {1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun"}; return Object.entries(names).map(([v, label]) => `<label class="flex items-center gap-1.5"><input type="checkbox" value="${v}" ${sel.has(v) ? 'checked' : ''} class="rounded bg-gray-800 border-gray-700"><span class="text-gray-300 text-xs">${label}</span></label>`).join(""); })()}
             </div>
@@ -2413,6 +2504,19 @@ async function handleImportBackup(e) {
     showToast(err.message, "error");
   }
 }
+
+// Global delegation for help popovers (also covers dynamically-injected modals).
+document.addEventListener("mouseover", (e) => {
+  const helpBtn = e.target.closest(".help-icon");
+  hideFieldHelp();
+  if (helpBtn) showFieldHelp(helpBtn);
+});
+document.addEventListener("mouseout", (e) => {
+  if (e.target.closest(".help-icon") && !e.relatedTarget) hideFieldHelp();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") hideFieldHelp();
+});
 
 // Initial Boot
 document.addEventListener("DOMContentLoaded", async () => {
