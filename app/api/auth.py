@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 
@@ -7,6 +7,7 @@ from app.models.user import User
 from app.schemas.auth import SetupCheckResponse, UserCreate, UserLogin, UserResponse, TokenResponse, LanguageUpdate, PasswordChange
 from app.core.security import verify_password, get_password_hash, create_access_token
 from app.core.dependencies import get_current_user
+from app.core.rate_limiter import login_rate_limiter, setup_rate_limiter
 from app.config import settings
 from app.services.audit import log_action
 
@@ -28,8 +29,22 @@ async def check_setup_needed(db: AsyncSession = Depends(get_db)):
     }
 
 @router.post("/setup", response_model=TokenResponse)
-async def setup_initial_admin(user_in: UserCreate, request: Request, db: AsyncSession = Depends(get_db)):
+async def setup_initial_admin(user_in: UserCreate, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     """Create initial administrator user during setup wizard."""
+    # Rate limit setup attempts (only one admin should ever exist)
+    ip = _client_ip(request)
+    allowed, remaining = await setup_rate_limiter.is_allowed(ip)
+    if not allowed:
+        retry_after = await setup_rate_limiter.get_retry_after(ip)
+        response.headers["Retry-After"] = str(retry_after)
+        response.headers["X-RateLimit-Limit"] = str(settings.rate_limit_setup_max_requests)
+        response.headers["X-RateLimit-Remaining"] = "0"
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many setup attempts. Retry after {retry_after} seconds.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     count = await db.scalar(select(func.count(User.id)))
     if count > 0:
         raise HTTPException(
@@ -57,8 +72,27 @@ async def setup_initial_admin(user_in: UserCreate, request: Request, db: AsyncSe
     }
 
 @router.post("/login", response_model=TokenResponse)
-async def login(credentials: UserLogin, request: Request, db: AsyncSession = Depends(get_db)):
+async def login(credentials: UserLogin, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     """Authenticate with username and password."""
+    ip = _client_ip(request)
+
+    # Rate limit BEFORE credential check to block brute-force attacks
+    allowed, remaining = await login_rate_limiter.is_allowed(ip)
+    if not allowed:
+        retry_after = await login_rate_limiter.get_retry_after(ip)
+        response.headers["X-RateLimit-Limit"] = str(settings.rate_limit_max_requests)
+        response.headers["X-RateLimit-Remaining"] = "0"
+        response.headers["Retry-After"] = str(retry_after)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many login attempts from this IP. Retry after {retry_after} seconds.",
+            headers={
+                "Retry-After": str(retry_after),
+                "X-RateLimit-Limit": str(settings.rate_limit_max_requests),
+                "X-RateLimit-Remaining": "0",
+            },
+        )
+
     result = await db.execute(select(User).where(User.username == credentials.username.strip()))
     user = result.scalar_one_or_none()
 
@@ -75,8 +109,12 @@ async def login(credentials: UserLogin, request: Request, db: AsyncSession = Dep
             detail="User account is disabled"
         )
 
+    # Successful login: clear rate limit for this IP
+    await login_rate_limiter.clear(ip)
+
     token = create_access_token({"sub": user.username, "user_id": user.id})
-    await log_action(user.username, "login", ip=_client_ip(request))
+    await log_action(user.username, "login", ip=ip)
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
     return {
         "access_token": token,
         "token_type": "bearer",

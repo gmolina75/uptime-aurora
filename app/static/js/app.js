@@ -35,6 +35,7 @@ const I18N_ES = {
   "Notifications": "Notificaciones",
   "Settings & Backup": "Ajustes y Respaldo",
   "Sign Out": "Cerrar sesión",
+  "Help": "Ayuda",
   "Search monitors...": "Buscar monitores...",
   "All": "Todos",
   "Up": "Activo",
@@ -568,6 +569,10 @@ function renderApp() {
 
         <button onclick="openCreditsModal()" class="p-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg border border-gray-700 transition" title="Créditos">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        </button>
+
+        <button onclick="openHelpModal()" class="p-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg border border-gray-700 transition" title="${t('Help')}">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         </button>
 
         <button onclick="openSettingsModal()" class="p-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg border border-gray-700 transition" title="Settings & Backup">
@@ -1194,19 +1199,22 @@ function copyPushUrl() {
 }
 
 // --- Modals Manager ---
-function openModal(htmlContent) {
+function openModal(htmlContent, opts = {}) {
   closeModal();
+  const skipI18n = !!(opts && opts.skipI18n);
+  const maxWidth = (opts && opts.wide) ? "max-w-4xl" : "max-w-2xl";
   const modalContainer = document.createElement("div");
   modalContainer.id = "app-modal";
   modalContainer.className = "fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop";
-  modalContainer.innerHTML = applyI18n(`
-    <div class="glass-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative border border-gray-700">
+  const modalHtml = `
+    <div class="glass-panel w-full ${maxWidth} max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative border border-gray-700">
       <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
       ${htmlContent}
     </div>
-  `);
+  `;
+  modalContainer.innerHTML = skipI18n ? modalHtml : applyI18n(modalHtml);
   document.body.appendChild(modalContainer);
 }
 
@@ -1304,6 +1312,65 @@ function showFieldHelp(el) {
 function hideFieldHelp() {
   const tip = document.getElementById("ua-help-popover");
   if (tip) tip.remove();
+}
+
+// --- In-App Help / Documentation ---
+const HELP_DOCS = {
+  es: [
+    { id: "intro", title: "Introducción", body: "Uptime Aurora es un sistema de monitoreo de servicios de red que verifica periódicamente la disponibilidad y latencia de tus sitios web, servidores y servicios. El panel principal te muestra el estado de todos tus monitores en tiempo real, con historial de uptime, latencia y alertas automáticas. Cada monitor se comprueba de forma independiente según el intervalo que le configures, y el sistema te notifica por los canales que elijas cuando algo cambia de estado o se vuelve lento." },
+    { id: "dashboard", title: "Panel principal (Dashboard)", body: "La barra superior contiene el acceso a todas las secciones: botón para <b>Agregar Monitor</b>, <b>Páginas de Estado</b>, <b>Notificaciones</b>, selector de <b>idioma</b> (Español/Inglés), botón de <b>Ayuda</b> (?), <b>Créditos</b>, <b>Ajustes</b> y <b>Cerrar Sesión</b>. El indicador <b>Live</b> verde confirma la conexión en tiempo real. En la columna izquierda puedes <b>buscar</b> monitores por nombre o URL y <b>filtrarlos</b> por estado (Todos / Activos / Caídos / Pausados). Cada tarjeta muestra el estado, latencia actual, uptime de 24h y una mini barra con los últimos checks. Al hacer clic en un monitor se abren sus detalles: métricas de uptime (24h/7d/30d), latencia promedio, percentiles p50/p95, días restantes del certificado SSL, barra de heartbeats interactiva y gráfico de latencia." },
+    { id: "monitors", title: "Monitores", body: "Los monitores son las comprobaciones periódicas del sistema. Al crearlo eliges un <b>tipo</b>: <ul class='list-disc pl-5 space-y-1'><li><b>HTTP(s)</b>: pide una URL y valida el código de estado (p. ej. 200-299).</li><li><b>TCP Port</b>: abre una conexión TCP al host y puerto indicados.</li><li><b>Ping (ICMP/Socket)</b>: envía un ping al host (si ICMP no está disponible usa TCP al puerto 80).</li><li><b>DNS</b>: consulta un registro DNS (A, AAAA, CNAME, MX, TXT) y verifica que exista.</li><li><b>Keyword (HTTP)</b>: como HTTP, pero además verifica que la respuesta contenga un texto específico.</li><li><b>Push (Heartbeat Inverso)</b>: espera que un servicio externo envíe pings; ver sección Push.</li></ul> Campos comunes: <b>Friendly Name</b>, <b>Interval (Sec)</b> (mínimo 10), <b>Retries</b> (reintentos antes de marcar caído), <b>Timeout</b>, <b>Tags</b>, <b>Slow Threshold</b> (alerta SLOW si supera el umbral) y <b>SSL Warn (days)</b>. Sección <b>Advanced Options</b> (solo HTTP/Keyword): método, códigos de estado aceptados, headers JSON y body. Sección <b>Schedule</b>: ventana de tiempo en la que el monitor está activo. Estados posibles: <b>Activo (UP)</b>, <b>Caído (DOWN)</b>, <b>Pendiente (PENDING)</b> durante los reintentos y <b>Pausado (PAUSED)</b>." },
+    { id: "monitor_actions", title: "Acciones sobre un monitor", body: "En el panel de detalles del monitor tienes: <b>Verificar ahora</b> (comprobación manual e inmediata), <b>Pausar/Reanudar</b> (detiene o reanuda el monitoreo), <b>Editar</b>, <b>Asignar notificaciones</b> (canales específicos para ese monitor) y <b>Eliminar</b> (borra el monitor y su historial). El botón <b>Limpiar historial</b> borra solo los registros de heartbeats." },
+    { id: "notifications", title: "Notificaciones", body: "Los canales de notificación son la forma en que Uptime Aurora te avisa. Tipos soportados: <b>Discord</b> (webhook URL), <b>Slack</b> (webhook URL), <b>Telegram</b> (bot token de @BotFather, chat ID o @canal, thread ID opcional), <b>Email (SMTP)</b> (host, puerto, usuario, contraseña y destinatario) y <b>Webhook genérico</b> (POST a una URL). Un canal se marca como <b>predeterminado</b>: los predeterminados se aplican automáticamente a todos los monitores. También puedes asignar canales adicionales a monitores individuales. Usa <b>Test</b> para probar un canal. Las alertas se envían en los cambios de estado (caída / recuperación), cuando un monitor supera el umbral de lentitud (SLOW) y para el vencimiento del certificado SSL." },
+    { id: "status_pages", title: "Páginas de Estado", body: "Las páginas de estado son páginas públicas (sin autenticación) que muestran la disponibilidad de tus servicios. Cada página tiene un <b>slug</b> único (URL pública tipo /status/tu-pagina), un <b>tema</b> claro u oscuro, y puede incluir los monitores que elijas (si dejas la lista vacía se muestran todos los activos). Opciones: mostrar <b>badges SSL</b>, mostrar <b>tags</b> y <b>CSS personalizado</b>. En la página pública se ve el estado general, cada monitor con su uptime/latencia/SSL y los incidentes relacionados. Puedes publicar/despublicar, editar y eliminar cada página." },
+    { id: "incidents", title: "Incidentes", body: "Los incidentes son avisos que publicas en las páginas de estado para comunicar caídas, mantenimientos o anuncios. Cada incidente tiene un <b>título</b>, <b>contenido</b>, un <b>estilo</b> visual (info, warning, danger, primary) y puede <b>fijarse</b> (pin) para mostrarse de forma destacada. Puedes asociarlo a una página de estado concreta o dejarlo global." },
+    { id: "maintenance", title: "Ventanas de mantenimiento", body: "Las ventanas de mantenimiento (solo administradores) permiten suprimir las notificaciones de un monitor durante un período concreto (fecha/hora de inicio y fin) y un motivo opcional. Durante la ventana el monitor sigue comprobándose, pero no se envían alertas de cambio de estado ni de lentitud. Al terminar la ventana, las alertas se reactivan automáticamente." },
+    { id: "users", title: "Gestión de usuarios", body: "Dos roles: <b>Administrador</b> (acceso completo: monitores, notificaciones, páginas de estado, ajustes, auditoría, mantenimiento y usuarios) y <b>Usuario</b> (acceso a monitores y notificaciones). Un administrador puede crear usuarios, asignar o quitar el rol de admin, y activar/desactivar cuentas. No puedes quitarte tu propio rol de admin ni desactivar tu propia cuenta. Cualquier usuario puede cambiar su contraseña en Ajustes." },
+    { id: "audit", title: "Registro de auditoría", body: "El registro de auditoría (solo administradores) guarda todas las acciones importantes del sistema: quién (usuario), qué acción (login, creación, modificación, eliminación, etc.), detalle, IP y fecha/hora. Se muestran las últimas 500 entradas, de más reciente a más antigua." },
+    { id: "settings", title: "Ajustes y respaldo", body: "En Ajustes puedes: <b>cambiar el tema</b> (oscuro/claro), <b>idioma de la interfaz</b> (por usuario), <b>idioma global</b> (se usa en páginas de estado públicas y notificaciones automáticas), <b>cambiar tu contraseña</b> y ver la <b>versión del sistema</b>. También está el <b>Backup</b>: <b>Exportar</b> descarga un JSON con toda la configuración (monitores, notificaciones, páginas de estado e incidentes) e <b>Importar</b> restaura ese archivo, reprogramando los monitores activos automáticamente." },
+    { id: "push", title: "Push / Heartbeat inverso", body: "Un monitor tipo <b>Push</b> espera que un servicio externo (cron, backup, daemon) envíe pings periódicamente. Al crearlo verás una <b>URL de heartbeat</b> única tipo <code>/api/push/TOKEN</code> que puedes copiar e integrar en tus scripts. La URL no requiere autenticación (la seguridad está en el token). Parámetros opcionales: <code>status</code> (up/down), <code>msg</code> (mensaje) y <code>ping</code> (latencia en ms). Si el monitor no recibe un heartbeat dentro de su intervalo esperado, el sistema lo marca como caído." },
+    { id: "realtime", title: "Tiempo real (WebSocket)", body: "El panel se actualiza en tiempo real sin recargar la página. El indicador <b>Live</b> en la barra superior confirma la conexión. Recibirás eventos de heartbeat (latencia y estado), cambios de estado (con notificación emergente), y creación/edición/eliminación/pausa de monitores. Si la conexión se pierde verás <b>Connecting...</b> y el sistema reconecta automáticamente." },
+    { id: "how_down", title: "¿Cómo decide el sistema que algo está caído?", body: "Cuando una comprobación falla y el monitor estaba activo, el sistema no lo marca caído de inmediato: pasa a estado <b>PENDING</b> y sigue reintentando según el número de <b>Retries</b> configurado. Solo después de agotar los reintentos consecutivos lo marca como <b>caído</b> y dispara la notificación. Una comprobación exitosa reinicia el contador. Esto evita falsas alarmas por caídas momentáneas." },
+    { id: "metrics", title: "Métricas", body: "El sistema calcula <b>Uptime 24h/7d/30d</b> (% de comprobaciones exitosas sobre el total), <b>latencia promedio</b>, <b>p50</b> y <b>p95</b> (percentiles de latencia) sobre los checks válidos, y los <b>días restantes del certificado SSL</b> para monitores HTTPS. La barra de heartbeats y el gráfico muestran la evolución de la latencia en el tiempo." }
+  ],
+  en: [
+    { id: "intro", title: "Introduction", body: "Uptime Aurora is a network services monitoring system that periodically checks the availability and latency of your websites, servers and services. The main dashboard shows the real-time status of all your monitors, with uptime history, latency and automatic alerts. Each monitor is checked independently according to its configured interval, and the system notifies you through the channels you choose when something changes status or becomes slow." },
+    { id: "dashboard", title: "Dashboard", body: "The top bar has access to every section: <b>Add Monitor</b>, <b>Status Pages</b>, <b>Notifications</b>, <b>language</b> selector (English/Spanish), <b>Help</b> (?), <b>Credits</b>, <b>Settings</b> and <b>Sign Out</b>. The green <b>Live</b> indicator confirms the real-time connection. In the left column you can <b>search</b> monitors by name or URL and <b>filter</b> them by status (All / Up / Down / Paused). Each card shows the status, current latency, 24h uptime and a mini bar with the latest checks. Clicking a monitor opens its details: uptime metrics (24h/7d/30d), average latency, p50/p95 percentiles, SSL certificate days left, interactive heartbeat bar and latency chart." },
+    { id: "monitors", title: "Monitors", body: "Monitors are the system's periodic checks. When creating one you choose a <b>type</b>: <ul class='list-disc pl-5 space-y-1'><li><b>HTTP(s)</b>: requests a URL and validates the status code (e.g. 200-299).</li><li><b>TCP Port</b>: opens a TCP connection to the given host/port.</li><li><b>Ping (ICMP/Socket)</b>: pings the host (fallbacks to TCP port 80 when ICMP is unavailable).</li><li><b>DNS</b>: queries a DNS record (A, AAAA, CNAME, MX, TXT) and verifies it exists.</li><li><b>Keyword (HTTP)</b>: like HTTP, but also verifies the response contains a specific text.</li><li><b>Push (Reverse Heartbeat)</b>: waits for an external service to send pings; see the Push section.</li></ul> Common fields: <b>Friendly Name</b>, <b>Interval (Sec)</b> (minimum 10), <b>Retries</b> (attempts before marking down), <b>Timeout</b>, <b>Tags</b>, <b>Slow Threshold</b> (SLOW alert when above the threshold) and <b>SSL Warn (days)</b>. <b>Advanced Options</b> section (HTTP/Keyword only): method, accepted status codes, JSON headers and body. <b>Schedule</b> section: time window during which the monitor is active. Possible states: <b>Up</b>, <b>Down</b>, <b>Pending</b> during retries and <b>Paused</b>." },
+    { id: "monitor_actions", title: "Monitor actions", body: "In the monitor details panel you have: <b>Check Now</b> (manual immediate check), <b>Pause/Resume</b> (stops or resumes monitoring), <b>Edit</b>, <b>Assign notifications</b> (channels specific to that monitor) and <b>Delete</b> (removes the monitor and its history). The <b>Clear Heartbeats</b> button deletes only the heartbeat records." },
+    { id: "notifications", title: "Notifications", body: "Notification channels are how Uptime Aurora alerts you. Supported types: <b>Discord</b> (webhook URL), <b>Slack</b> (webhook URL), <b>Telegram</b> (bot token from @BotFather, chat ID or @channel, optional thread ID), <b>Email (SMTP)</b> (host, port, user, password and recipient) and <b>Generic Webhook</b> (POST to a URL). A channel can be marked as <b>default</b>: defaults apply automatically to every monitor. You can also assign extra channels to individual monitors. Use <b>Test</b> to try a channel. Alerts are sent on status changes (down / recovery), when a monitor exceeds the slowness threshold (SLOW) and for SSL certificate expiration." },
+    { id: "status_pages", title: "Status Pages", body: "Status pages are public pages (no authentication required) that show the availability of your services. Each page has a unique <b>slug</b> (public URL like /status/your-page), a <b>theme</b> (light or dark), and can include the monitors you choose (an empty list shows all active ones). Options: show <b>SSL badges</b>, show <b>tags</b> and <b>custom CSS</b>. The public page shows overall status, each monitor with uptime/latency/SSL and related incidents. You can publish/unpublish, edit and delete each page." },
+    { id: "incidents", title: "Incidents", body: "Incidents are announcements you publish on status pages to communicate outages, maintenance or updates. Each incident has a <b>title</b>, <b>content</b>, a <b>style</b> (info, warning, danger, primary) and can be <b>pinned</b> to appear prominently. You can link it to a specific status page or keep it global." },
+    { id: "maintenance", title: "Maintenance Windows", body: "Maintenance windows (administrators only) suppress notifications for a monitor during a specific period (start/end date and time) with an optional reason. During the window the monitor keeps being checked, but no status change or slowness alerts are sent. When the window ends, alerts are automatically re-enabled." },
+    { id: "users", title: "User Management", body: "Two roles: <b>Administrator</b> (full access: monitors, notifications, status pages, settings, audit log, maintenance and users) and <b>User</b> (access to monitors and notifications). An administrator can create users, grant/revoke the admin role, and enable/disable accounts. You cannot remove your own admin role or disable your own account. Any user can change their password in Settings." },
+    { id: "audit", title: "Audit Log", body: "The audit log (administrators only) records every important system action: who (username), what action (login, create, update, delete, etc.), detail, IP and timestamp. It shows the latest 500 entries, newest first." },
+    { id: "settings", title: "Settings & Backup", body: "In Settings you can: <b>switch the theme</b> (dark/light), <b>UI language</b> (per user), <b>global language</b> (used in public status pages and automatic notifications), <b>change your password</b> and see the <b>system version</b>. There is also <b>Backup</b>: <b>Export</b> downloads a JSON with all configuration (monitors, notifications, status pages and incidents) and <b>Import</b> restores that file, automatically rescheduling active monitors." },
+    { id: "push", title: "Push / Reverse Heartbeat", body: "A <b>Push</b> monitor waits for an external service (cron, backup, daemon) to send pings periodically. When created, you get a unique <b>heartbeat URL</b> like <code>/api/push/TOKEN</code> that you can copy and integrate into your scripts. The URL requires no authentication (security relies on the token). Optional parameters: <code>status</code> (up/down), <code>msg</code> (message) and <code>ping</code> (latency in ms). If no heartbeat arrives within the expected interval, the system marks the monitor down." },
+    { id: "realtime", title: "Real-time (WebSocket)", body: "The dashboard updates in real time without reloading. The <b>Live</b> indicator at the top bar confirms the connection. You receive heartbeat events (latency and status), status changes (with a toast notification), and monitor create/edit/delete/pause events. If the connection drops you will see <b>Connecting...</b> and the system reconnects automatically." },
+    { id: "how_down", title: "How does the system decide something is down?", body: "When a check fails and the monitor was up, the system does not mark it down immediately: it goes to <b>Pending</b> state and keeps retrying according to the configured number of <b>Retries</b>. Only after exhausting consecutive retries does it mark the monitor <b>down</b> and fire the notification. A successful check resets the counter. This prevents false alarms from momentary outages." },
+    { id: "metrics", title: "Metrics", body: "The system computes <b>24h/7d/30d uptime</b> (% of successful checks over total), <b>average latency</b>, <b>p50</b> and <b>p95</b> (latency percentiles) over valid checks, and <b>SSL certificate days left</b> for HTTPS monitors. The heartbeat bar and chart show latency evolution over time." }
+  ]
+};
+
+function helpDocSections(lang) {
+  return HELP_DOCS[lang] || HELP_DOCS.en;
+}
+
+function openHelpModal() {
+  const lang = state.lang === "en" ? "en" : "es";
+  const docs = helpDocSections(lang);
+  const sectionsHtml = docs.map(s => `
+    <details class="bg-gray-900/80 border border-gray-800 rounded-lg p-3 text-sm mb-2">
+      <summary class="font-semibold text-gray-200 cursor-pointer">${s.title}</summary>
+      <div class="mt-2 text-gray-400 text-sm leading-relaxed">${s.body}</div>
+    </details>
+  `).join("");
+
+  openModal(`
+    <h3 class="text-xl font-bold text-white mb-1">${lang === "es" ? "Centro de Ayuda" : "Help Center"}</h3>
+    <p class="text-xs text-gray-400 mb-4">${lang === "es" ? "Guía de uso del sistema: así funciona cada parte." : "System user guide: how every part works."}</p>
+    ${sectionsHtml}
+  `, { skipI18n: true, wide: true });
 }
 
 function openAddMonitorModal() {
