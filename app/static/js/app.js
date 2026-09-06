@@ -1294,7 +1294,8 @@ const FIELD_HELP = {
     mqtt_port: "Puerto del broker MQTT. Por defecto 1883 para conexiones normales; 8883 para conexiones seguras (TLS).",
     mqtt_username: "Usuario MQTT (opcional) si tu broker requiere autenticación. Déjalo vacío si el broker es público o sin contraseña.",
     mqtt_topic: "Topic MQTT donde se publicarán las alertas, p. ej. uptime-aurora/alerts. Debe tener al menos un carácter y puede usar niveles '/'. Los suscriptores de ese topic recibirán el JSON de alerta.",
-    mqtt_qos: "QoS (Quality of Service) de la publicación: 0 = a lo sumo una vez (rápido, sin confirmación), 1 = al menos una vez (confirmado), 2 = exactamente una vez (más confiable, más lento)."
+    mqtt_qos: "QoS (Quality of Service) de la publicación: 0 = a lo sumo una vez (rápido, sin confirmación), 1 = al menos una vez (confirmado), 2 = exactamente una vez (más confiable, más lento).",
+    ndm: "Alerta por N-de-M fallos: el monitor solo pasa a CAÍDO cuando al menos N de los últimos M chequeos fallan. Tolerante a fallos puntuales aislados. Ej.: N=3 de M=5 = se marca caído tras 3 fallos en los últimos 5 chequeos."
   },
   en: {
     type: "Defines how the monitor is checked. HTTP(s) tests a website over HTTP/HTTPS; TCP Port opens a connection to a port; Ping sends an ICMP/Socket probe; DNS queries a DNS record; Keyword looks for text in an HTTP page; Push receives heartbeats sent from outside.",
@@ -1326,7 +1327,8 @@ const FIELD_HELP = {
     mqtt_port: "MQTT broker port. Default 1883 for normal connections; 8883 for secure (TLS) connections.",
     mqtt_username: "MQTT username (optional) if your broker requires authentication. Leave empty for public / passwordless brokers.",
     mqtt_topic: "MQTT topic where alerts are published, e.g. uptime-aurora/alerts. Must have at least one character and can use '/' levels. Subscribers to that topic receive the alert JSON.",
-    mqtt_qos: "QoS (Quality of Service) of the publication: 0 = at most once (fast, no ack), 1 = at least once (acknowledged), 2 = exactly once (most reliable, slower)."
+    mqtt_qos: "QoS (Quality of Service) of the publication: 0 = at most once (fast, no ack), 1 = at least once (acknowledged), 2 = exactly once (most reliable, slower).",
+    ndm: "N-of-M failure alerting: the monitor only flips to DOWN when at least N of the last M checks fail. Tolerates isolated blips. E.g. N=3 of M=5 = goes down after 3 failures in the last 5 checks."
   }
 };
 
@@ -1586,6 +1588,25 @@ function openMonitorFormModal(monitor) {
               <input type="number" id="m-ssl-warn" min="1" value="${monitor?.ssl_warn_days ?? ''}" placeholder="e.g. 14" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" />
             </div>
           </div>
+
+          <!-- N-of-M failure alerting -->
+          <div class="border-t border-gray-800 pt-3">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="m-ndm-enabled" ${monitor?.ndm_enabled ? 'checked' : ''} class="rounded bg-gray-800 border-gray-700" />
+              <span class="text-gray-300">N-of-M failure alerting ${fieldHelp('ndm')}</span>
+            </label>
+            <p class="text-[11px] text-gray-500 mt-1">Only flip to DOWN when at least N of the last M checks fail. Tolerates occasional blips.</p>
+            <div class="grid grid-cols-2 gap-3 mt-2">
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Failures (N)</label>
+                <input type="number" id="m-ndm-threshold" min="1" max="20" value="${monitor?.ndm_threshold ?? 3}" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Recent checks (M)</label>
+                <input type="number" id="m-ndm-window" min="1" max="30" value="${monitor?.ndm_window ?? 5}" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" />
+              </div>
+            </div>
+          </div>
         </div>
       </details>
 
@@ -1680,6 +1701,9 @@ async function handleSaveMonitor(e, monitorId) {
   const slow_threshold_ms = slow_val ? parseInt(slow_val, 10) : null;
   const ssl_val = document.getElementById("m-ssl-warn")?.value;
   const ssl_warn_days = ssl_val ? parseInt(ssl_val, 10) : null;
+  const ndm_enabled = !!document.getElementById("m-ndm-enabled")?.checked;
+  const ndm_threshold = parseInt(document.getElementById("m-ndm-threshold")?.value, 10) || 3;
+  const ndm_window = parseInt(document.getElementById("m-ndm-window")?.value, 10) || 5;
 
   const payload = {
     name,
@@ -1704,7 +1728,10 @@ async function handleSaveMonitor(e, monitorId) {
     schedule_days,
     tags,
     slow_threshold_ms,
-    ssl_warn_days
+    ssl_warn_days,
+    ndm_enabled,
+    ndm_threshold,
+    ndm_window
   };
 
   try {

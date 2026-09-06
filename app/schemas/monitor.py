@@ -26,6 +26,9 @@ class MonitorBase(BaseModel):
     tags: Optional[str] = ""
     slow_threshold_ms: Optional[int] = None
     ssl_warn_days: Optional[int] = None
+    ndm_enabled: bool = False
+    ndm_threshold: Optional[int] = Field(default=3, ge=1, le=20)
+    ndm_window: Optional[int] = Field(default=5, ge=1, le=30)
     schedule_enabled: bool = False
     schedule_start: int = Field(default=0, ge=0, le=23)
     schedule_end: int = Field(default=23, ge=0, le=23)
@@ -57,6 +60,9 @@ class MonitorUpdate(BaseModel):
     tags: Optional[str] = None
     slow_threshold_ms: Optional[int] = None
     ssl_warn_days: Optional[int] = None
+    ndm_enabled: Optional[bool] = None
+    ndm_threshold: Optional[int] = None
+    ndm_window: Optional[int] = None
     schedule_enabled: Optional[bool] = None
     schedule_start: Optional[int] = None
     schedule_end: Optional[int] = None

@@ -40,6 +40,7 @@ async def init_db():
         await _migrate_monitors_protocol(conn)
         await _migrate_monitors_schedule(conn)
         await _migrate_monitors_v2(conn)
+        await _migrate_monitors_ndm(conn)
 
 
 async def _migrate_users_language(conn):
@@ -73,6 +74,16 @@ async def _migrate_monitors_v2(conn):
         await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN slow_threshold_ms INTEGER"))
     if columns and "ssl_warn_days" not in columns:
         await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN ssl_warn_days INTEGER"))
+
+async def _migrate_monitors_ndm(conn):
+    """Add N-of-M failure alerting columns to existing monitors tables."""
+    columns = [row[1] for row in (await conn.execute(sqlalchemy_text("PRAGMA table_info(monitors)"))).fetchall()]
+    if columns and "ndm_enabled" not in columns:
+        await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN ndm_enabled BOOLEAN DEFAULT 0"))
+    if columns and "ndm_threshold" not in columns:
+        await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN ndm_threshold INTEGER DEFAULT 3"))
+    if columns and "ndm_window" not in columns:
+        await conn.execute(sqlalchemy_text("ALTER TABLE monitors ADD COLUMN ndm_window INTEGER DEFAULT 5"))
 
 
 from sqlalchemy import text as sqlalchemy_text

@@ -38,6 +38,7 @@ class MonitorScheduler:
         self._slow_state: Dict[int, bool] = {}  # monitor_id -> currently slow?
         self._ssl_warned: set = set()  # monitor_ids that already warned about SSL
         self._ssl_critical: set = set()  # monitor_ids already alerted about expired SSL
+        self._ndm_window: Dict[int, list] = {}  # monitor_id -> rolling list of recent success (True/False)
 
     async def start(self):
         """Start monitoring loop for all active monitors."""
@@ -75,12 +76,18 @@ class MonitorScheduler:
         if monitor_id in self._tasks:
             self._tasks[monitor_id].cancel()
             del self._tasks[monitor_id]
+        self._ndm_window.pop(monitor_id, None)
+        self._slow_state.pop(monitor_id, None)
+        self._ssl_warned.discard(monitor_id)
+        self._ssl_critical.discard(monitor_id)
 
     def update_monitor(self, monitor_id: int, active: bool = True, interval: int = 60):
         """Update scheduling when monitor configuration or active status changes."""
         if not active:
             self.remove_monitor(monitor_id)
         else:
+            # Config change: reset N-of-M window so it doesn't carry stale state
+            self._ndm_window.pop(monitor_id, None)
             self._schedule_monitor(monitor_id, interval)
 
     async def trigger_manual_check(self, monitor_id: int) -> Optional[dict]:
@@ -272,20 +279,48 @@ class MonitorScheduler:
             is_retrying = False
             new_status = MonitorStatus.UP if is_up else MonitorStatus.DOWN
 
-            # Logic for max_retries before flipping to DOWN
-            if not is_up and prev_status == MonitorStatus.UP:
-                max_retries = monitor.max_retries or 1
-                if monitor.current_retry < max_retries:
-                    monitor.current_retry += 1
-                    is_retrying = True
-                    # Keep status as pending or up until retries exhausted
-                    new_status = MonitorStatus.PENDING
-                else:
+            # N-of-M failure alerting: decide DOWN only when N of the last M
+            # checks failed. This tolerates occasional blips.
+            if monitor.ndm_enabled:
+                window = int(monitor.ndm_window or 5)
+                threshold = int(monitor.ndm_threshold or 3)
+                window = max(1, min(window, 30))
+                threshold = max(1, min(threshold, window))
+
+                rolling = self._ndm_window.setdefault(monitor.id, [])
+                rolling.append(is_up)
+                if len(rolling) > window:
+                    rolling.pop(0)
+
+                failures = rolling.count(False)
+                # Once DOWN, require a clear majority to recover (threshold satisfied or fewer than N fail)
+                if not is_up and prev_status == MonitorStatus.UP:
+                    # flip only once enough failures accumulate in the window
+                    if failures >= threshold:
+                        monitor.current_retry = 0
+                        new_status = MonitorStatus.DOWN
+                    else:
+                        is_retrying = True
+                        monitor.current_retry += 1
+                        new_status = MonitorStatus.PENDING
+                elif is_up:
                     monitor.current_retry = 0
-                    new_status = MonitorStatus.DOWN
-            elif is_up:
-                monitor.current_retry = 0
-                new_status = MonitorStatus.UP
+                    new_status = MonitorStatus.UP
+            else:
+                # Logic for max_retries before flipping to DOWN (consecutive)
+                if not is_up and prev_status == MonitorStatus.UP:
+                    max_retries = monitor.max_retries or 1
+                    if monitor.current_retry < max_retries:
+                        monitor.current_retry += 1
+                        is_retrying = True
+                        # Keep status as pending or up until retries exhausted
+                        new_status = MonitorStatus.PENDING
+                    else:
+                        monitor.current_retry = 0
+                        new_status = MonitorStatus.DOWN
+                elif is_up:
+                    monitor.current_retry = 0
+                    new_status = MonitorStatus.UP
 
             # Record Heartbeat entry
             heartbeat = Heartbeat(
@@ -302,7 +337,16 @@ class MonitorScheduler:
             monitor.last_ping_ms = ping_ms
             monitor.last_check_time = now
 
-            status_changed = (prev_status != new_status and prev_status != MonitorStatus.PENDING and new_status != MonitorStatus.PENDING)
+            # An alert-worthy transition: any change that involves a definitive
+            # UP or DOWN state (PENDING retry heartbeats are silent, but the
+            # flip to DOWN after retries and the recovery to UP both notify).
+            status_changed = (
+                prev_status != new_status
+                and (
+                    new_status in (MonitorStatus.UP, MonitorStatus.DOWN)
+                    or prev_status in (MonitorStatus.UP, MonitorStatus.DOWN)
+                )
+            )
             if status_changed:
                 monitor.last_status_change = now
 
@@ -381,8 +425,13 @@ class MonitorScheduler:
             # Suppress alerts during maintenance windows
             in_maint = await self._maintenance_active(monitor.id, now)
 
-            # Trigger Notifications on transition (UP -> DOWN or DOWN -> UP)
-            if status_changed:
+            # Trigger Notifications on transition (UP -> DOWN or DOWN -> UP).
+            # A PENDING blip that never reached DOWN recovers to UP silently
+            # (no unpaired "UP" notification). Only real DOWN events and
+            # recovery from a real DOWN trigger alerts.
+            transition_down = (new_status == MonitorStatus.DOWN and prev_status != MonitorStatus.DOWN)
+            transition_up = (new_status == MonitorStatus.UP and prev_status == MonitorStatus.DOWN)
+            if transition_down or transition_up:
                 await ws_manager.broadcast("status_change", {
                     "monitor_id": monitor.id,
                     "monitor_name": monitor.name,
@@ -398,7 +447,7 @@ class MonitorScheduler:
                                 notification=notif,
                                 monitor_name=monitor.name,
                                 monitor_url=monitor.url,
-                                is_up=(new_status == MonitorStatus.UP),
+                                is_up=transition_up,
                                 status_msg=msg,
                                 ping_ms=ping_ms,
                                 lang=notif_lang

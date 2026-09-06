@@ -61,7 +61,7 @@ def _validate_secret_key() -> str:
 
 class Settings(BaseModel):
     app_name: str = "Uptime Aurora"
-    app_version: str = "2.2.0"
+    app_version: str = "2.3.0"
     secret_key: str = ""
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 days

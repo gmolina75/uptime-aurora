@@ -48,6 +48,13 @@ class Monitor(Base):
     slow_threshold_ms = Column(Integer, nullable=True)  # alert/resolve slow if ping exceeds
     ssl_warn_days = Column(Integer, nullable=True)  # notify when cert expires within N days
 
+    # N-of-M failure alerting (upside-down / "stop-the-bleeding" style):
+    # the monitor only flips to DOWN when at least `ndm_threshold` of the last
+    # `ndm_window` checks failed. Tolerates occasional single-failure blips.
+    ndm_enabled = Column(Boolean, default=False)
+    ndm_threshold = Column(Integer, default=3)  # N
+    ndm_window = Column(Integer, default=5)     # M
+
     # Time-scheduled monitoring (active hours / days of week)
     schedule_enabled = Column(Boolean, default=False)
     schedule_start = Column(Integer, default=0)   # hour 0-23

@@ -137,3 +137,63 @@ async def test_monitors_udp_protocol_and_schedule_roundtrip():
         # Delete Monitor
         del_res = await client.delete(f"/api/monitors/{monitor_id}", headers=headers)
         assert del_res.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_monitors_ndm_roundtrip():
+    """N-of-M failure alerting fields should persist on create and update."""
+    await init_db()
+
+    async with AsyncSessionLocal() as session:
+        user_res = await session.execute(select(User).where(User.username == "testadmin"))
+        user = user_res.scalar_one_or_none()
+        if not user:
+            user = User(
+                username="testadmin",
+                password_hash=get_password_hash("adminpassword123"),
+                is_active=True,
+                is_admin=True,
+            )
+            session.add(user)
+            await session.commit()
+            await session.refresh(user)
+
+    token = create_access_token({"sub": "testadmin", "user_id": user.id})
+    headers = {"Authorization": f"Bearer {token}"}
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        payload = {
+            "name": "NDM Monitor",
+            "type": "port",
+            "url": "127.0.0.1",
+            "port": 1,
+            "interval": 60,
+            "max_retries": 1,
+            "ndm_enabled": True,
+            "ndm_threshold": 3,
+            "ndm_window": 5,
+        }
+        res = await client.post("/api/monitors", json=payload, headers=headers)
+        assert res.status_code == 200
+        data = res.json()
+        assert data["ndm_enabled"] is True
+        assert data["ndm_threshold"] == 3
+        assert data["ndm_window"] == 5
+        monitor_id = data["id"]
+
+        # Update N-de-M settings
+        upd = await client.put(
+            f"/api/monitors/{monitor_id}",
+            json={"ndm_enabled": False, "ndm_threshold": 2, "ndm_window": 4},
+            headers=headers,
+        )
+        assert upd.status_code == 200
+        upd_data = upd.json()
+        assert upd_data["ndm_enabled"] is False
+        assert upd_data["ndm_threshold"] == 2
+        assert upd_data["ndm_window"] == 4
+
+        # Delete Monitor
+        del_res = await client.delete(f"/api/monitors/{monitor_id}", headers=headers)
+        assert del_res.status_code == 200
