@@ -11,6 +11,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.database import init_db, AsyncSessionLocal
 from app.services.scheduler import scheduler
+from app.core.security_headers import SecurityHeadersMiddleware
 from app.api import (
     auth,
     monitors,
@@ -50,6 +51,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Security headers (X-Frame-Options, CSP, etc.)
+app.add_middleware(SecurityHeadersMiddleware)
 
 @app.get("/api/health")
 async def health_check():

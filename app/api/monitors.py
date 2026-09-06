@@ -12,6 +12,8 @@ from app.models.heartbeat import Heartbeat
 from app.schemas.monitor import MonitorCreate, MonitorUpdate, MonitorResponse
 from app.schemas.heartbeat import HeartbeatResponse
 from app.core.dependencies import get_current_user
+from app.core.rate_limiter import push_rate_limiter
+from app.config import settings
 from app.services import checker
 from app.services.scheduler import scheduler
 from app.services.uptime import uptime_stats
@@ -310,12 +312,34 @@ async def clear_heartbeats(
 @router.api_route("/api/push/{push_token}", methods=["GET", "POST"])
 async def push_heartbeat(
     push_token: str,
+    request: Request,
+    response: Response,
     status_str: Optional[str] = Query(None, alias="status"),
     msg: Optional[str] = Query("OK", alias="msg"),
     ping: Optional[float] = Query(1.0, alias="ping"),
     db: AsyncSession = Depends(get_db)
 ):
     """Endpoint for Push monitors (cron jobs, backups, daemons)."""
+    # Rate limit per source IP (public endpoint, abuse-prone)
+    fwd = request.headers.get("x-forwarded-for")
+    ip = fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "unknown")
+    key = f"{ip}:{push_token}"
+    allowed, remaining = await push_rate_limiter.is_allowed(key)
+    if not allowed:
+        retry_after = await push_rate_limiter.get_retry_after(key)
+        response.headers["X-RateLimit-Limit"] = str(settings.rate_limit_push_max_requests)
+        response.headers["X-RateLimit-Remaining"] = "0"
+        response.headers["Retry-After"] = str(retry_after)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many heartbeat requests. Retry after {retry_after} seconds.",
+            headers={
+                "Retry-After": str(retry_after),
+                "X-RateLimit-Limit": str(settings.rate_limit_push_max_requests),
+                "X-RateLimit-Remaining": "0",
+            },
+        )
+
     result = await db.execute(select(Monitor).where(Monitor.push_token == push_token))
     monitor = result.scalar_one_or_none()
 

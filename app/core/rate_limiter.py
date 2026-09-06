@@ -95,7 +95,7 @@ class RateLimiter:
 
 
 # ---------------------------------------------------------------------------
-# Singleton instances — one for login, one for setup
+# Singleton instances — login, setup and push
 # ---------------------------------------------------------------------------
 
 def _build_login_limiter() -> RateLimiter:
@@ -113,5 +113,14 @@ def _build_setup_limiter() -> RateLimiter:
     )
 
 
+def _build_push_limiter() -> RateLimiter:
+    """Push heartbeat endpoint — allows bursts (e.g. frequent heartbeat jobs)."""
+    return RateLimiter(
+        max_requests=settings.rate_limit_push_max_requests,
+        window_seconds=settings.rate_limit_push_window_seconds,
+    )
+
+
 login_rate_limiter = _build_login_limiter()
 setup_rate_limiter = _build_setup_limiter()
+push_rate_limiter = _build_push_limiter()

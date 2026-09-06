@@ -61,7 +61,7 @@ def _validate_secret_key() -> str:
 
 class Settings(BaseModel):
     app_name: str = "Uptime Aurora"
-    app_version: str = "2.1.2"
+    app_version: str = "2.2.0"
     secret_key: str = ""
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
@@ -83,6 +83,11 @@ class Settings(BaseModel):
     rate_limit_window_seconds: int = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "900"))  # 15 min
     rate_limit_setup_max_requests: int = int(os.getenv("RATE_LIMIT_SETUP_MAX_REQUESTS", "5"))
     rate_limit_setup_window_seconds: int = int(os.getenv("RATE_LIMIT_SETUP_WINDOW_SECONDS", "3600"))  # 1 hour
+    rate_limit_push_max_requests: int = int(os.getenv("RATE_LIMIT_PUSH_MAX_REQUESTS", "120"))
+    rate_limit_push_window_seconds: int = int(os.getenv("RATE_LIMIT_PUSH_WINDOW_SECONDS", "60"))  # 1 min
+    # Security headers
+    security_enable_csp: bool = os.getenv("SECURITY_ENABLE_CSP", "false").lower() in ("1", "true", "yes")
+    security_csp: str = os.getenv("SECURITY_CSP", "")
     # Environment
     environment: str = _ENV
     is_production: bool = IS_PRODUCTION
