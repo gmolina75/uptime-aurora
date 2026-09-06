@@ -6,6 +6,7 @@ import os
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
+from sqlalchemy import select
 
 from app.main import app
 from app.database import init_db
@@ -132,17 +133,24 @@ async def test_login_rate_limit_blocks_after_exhausting():
 async def test_login_success_clears_rate_limit():
     """Successful login clears the rate-limit counter for that IP."""
     await init_db()
+    # Ensure the user exists regardless of whether /setup is still available
+    from app.database import AsyncSessionLocal
+    from app.models.user import User
+    from app.core.security import get_password_hash
+    async with AsyncSessionLocal() as session:
+        res = await session.execute(select(User).where(User.username == "ratelimituser"))
+        user = res.scalar_one_or_none()
+        if user is None:
+            session.add(User(
+                username="ratelimituser",
+                password_hash=get_password_hash("TestPass123!"),
+                is_active=True,
+                is_admin=True,
+            ))
+            await session.commit()
+
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        # Create the user inline so the test is fully self-contained
-        user_resp = await client.post(
-            "/api/auth/setup",
-            json={"username": "ratelimituser", "password": "TestPass123!"},
-        )
-        # Setup may be blocked if another test already ran — that's fine; user may exist
-        if user_resp.status_code == 400:
-            pass  # already set up, user already exists
-
         # Exhaust the limit with wrong passwords
         for _ in range(10):
             await client.post(
