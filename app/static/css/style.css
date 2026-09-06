@@ -29,6 +29,115 @@
   --accent-color: #0284c7;
 }
 
+/* ---------------------------------------------------------------------------
+ * Light theme overrides.
+ * The markup uses dark-only Tailwind utilities (bg-gray-*, text-white, etc.),
+ * so in light mode we remap the most common surface/text/border utilities to
+ * light values. Color buttons (emerald/cyan/rose) keep white text.
+ * ------------------------------------------------------------------------- */
+[data-theme="light"] .bg-gray-950,
+[data-theme="light"] body.bg-gray-950,
+[data-theme="light"] body.bg-gray-900 {
+  background-color: var(--bg-primary);
+}
+[data-theme="light"] .bg-gray-900 { background-color: var(--bg-card); }
+[data-theme="light"] .bg-gray-900\/60 { background-color: rgba(255, 255, 255, 0.7); }
+[data-theme="light"] .bg-gray-900\/80 { background-color: rgba(255, 255, 255, 0.9); }
+[data-theme="light"] .bg-gray-900\/90 { background-color: rgba(255, 255, 255, 0.95); }
+[data-theme="light"] .bg-gray-900\/40 { background-color: rgba(255, 255, 255, 0.55); }
+[data-theme="light"] .bg-gray-900\/45 { background-color: rgba(255, 255, 255, 0.55); }
+[data-theme="light"] .bg-gray-950\/80 { background-color: rgba(255, 255, 255, 0.9); }
+[data-theme="light"] .bg-gray-800,
+[data-theme="light"] .bg-gray-800\/80 { background-color: #e5e7eb; }
+[data-theme="light"] .bg-gray-700,
+[data-theme="light"] .bg-gray-700\/60 { background-color: #e5e7eb; }
+[data-theme="light"] .bg-gray-500 { background-color: #d1d5db; }
+[data-theme="light"] .bg-gray-500\/10 { background-color: rgba(107, 114, 128, 0.08); }
+
+[data-theme="light"] .text-white { color: var(--text-main); }
+[data-theme="light"] .text-gray-100 { color: var(--text-main); }
+[data-theme="light"] .text-gray-200 { color: #374151; }
+[data-theme="light"] .text-gray-300 { color: #4b5563; }
+[data-theme="light"] .text-gray-400 { color: var(--text-muted); }
+[data-theme="light"] .text-gray-500 { color: #6b7280; }
+[data-theme="light"] .text-gray-600 { color: #4b5563; }
+[data-theme="light"] .text-cyan-300 { color: #0e7490; }
+[data-theme="light"] .text-cyan-400 { color: #0e7490; }
+[data-theme="light"] .text-emerald-300 { color: #047857; }
+[data-theme="light"] .text-amber-300 { color: #b45309; }
+[data-theme="light"] .text-amber-200 { color: #92400e; }
+[data-theme="light"] .text-amber-400 { color: #b45309; }
+[data-theme="light"] .text-amber-300\/80 { color: rgba(146, 64, 14, 0.85); }
+[data-theme="light"] .text-emerald-400 { color: #059669; }
+[data-theme="light"] .text-rose-400 { color: #be123c; }
+[data-theme="light"] .text-rose-300 { color: #be123c; }
+
+[data-theme="light"] .border-gray-800,
+[data-theme="light"] .border-gray-700 { border-color: var(--border-color); }
+[data-theme="light"] .border-gray-500 { border-color: #d1d5db; }
+
+[data-theme="light"] .hover\:bg-gray-800:hover,
+[data-theme="light"] .hover\:bg-gray-800\/80:hover { background-color: #e5e7eb; }
+[data-theme="light"] .hover\:bg-gray-700:hover,
+[data-theme="light"] .hover\:bg-gray-700\/60:hover { background-color: #d1d5db; }
+[data-theme="light"] .hover\:border-gray-700:hover { border-color: var(--border-color); }
+[data-theme="light"] .placeholder-gray-400::placeholder { color: #9ca3af; }
+[data-theme="light"] .placeholder-gray-500::placeholder { color: #9ca3af; }
+[data-theme="light"] .hover\:bg-cyan-950:hover { background-color: #e0f2fe; }
+[data-theme="light"] .hover\:bg-emerald-900\/80:hover { background-color: rgba(209, 250, 229, 0.9); }
+[data-theme="light"] .hover\:bg-amber-900\/80:hover { background-color: rgba(254, 243, 199, 0.9); }
+[data-theme="light"] .hover\:bg-rose-900\/60:hover,
+[data-theme="light"] .hover\:bg-rose-900\/50:hover { background-color: rgba(254, 226, 226, 0.9); }
+
+/* Light tint surfaces for status/accent badges */
+[data-theme="light"] .bg-cyan-950 { background-color: #e0f2fe; }
+[data-theme="light"] .bg-cyan-950\/40,
+[data-theme="light"] .bg-cyan-950\/60 { background-color: rgba(224, 242, 254, 0.7); }
+[data-theme="light"] .bg-emerald-950 { background-color: #d1fae5; }
+[data-theme="light"] .bg-emerald-950\/80 { background-color: rgba(209, 250, 229, 0.9); }
+[data-theme="light"] .bg-amber-950,
+[data-theme="light"] .bg-amber-950\/60,
+[data-theme="light"] .bg-amber-900\/80,
+[data-theme="light"] .bg-amber-950\/80 { background-color: rgba(254, 243, 199, 0.9); }
+[data-theme="light"] .bg-rose-950,
+[data-theme="light"] .bg-rose-950\/80,
+[data-theme="light"] .bg-rose-950\/40,
+[data-theme="light"] .bg-rose-900\/60,
+[data-theme="light"] .bg-rose-900\/50,
+[data-theme="light"] .bg-rose-900\/40 { background-color: rgba(254, 226, 226, 0.9); }
+[data-theme="light"] .bg-amber-950\/30 { background-color: rgba(254, 243, 199, 0.7); }
+[data-theme="light"] .bg-emerald-900\/40,
+[data-theme="light"] .bg-emerald-950\/40 { background-color: rgba(209, 250, 229, 0.8); }
+[data-theme="light"] .bg-amber-900\/40 { background-color: rgba(254, 243, 199, 0.8); }
+
+[data-theme="light"] .border-emerald-700,
+[data-theme="light"] .border-emerald-700\/60,
+[data-theme="light"] .border-emerald-800\/60 { border-color: rgba(16, 185, 129, 0.5); }
+[data-theme="light"] .border-rose-800\/60,
+[data-theme="light"] .border-rose-700\/60 { border-color: rgba(244, 63, 94, 0.45); }
+[data-theme="light"] .border-amber-700,
+[data-theme="light"] .border-amber-700\/60,
+[data-theme="light"] .border-amber-800\/60 { border-color: rgba(245, 158, 11, 0.5); }
+[data-theme="light"] .border-cyan-800\/60,
+[data-theme="light"] .border-cyan-600\/50 { border-color: rgba(6, 182, 212, 0.45); }
+
+[data-theme="light"] .shadow-emerald-900\/10,
+[data-theme="light"] .shadow-rose-900\/10 { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08); }
+
+/* Color buttons & accents keep white text in light theme too */
+[data-theme="light"] .bg-emerald-600.text-white,
+[data-theme="light"] .bg-emerald-500.text-white,
+[data-theme="light"] .bg-cyan-600.text-white,
+[data-theme="light"] .bg-cyan-500.text-white,
+[data-theme="light"] .bg-rose-600.text-white,
+[data-theme="light"] .bg-rose-500.text-white,
+[data-theme="light"] .bg-amber-600.text-white,
+[data-theme="light"] .bg-amber-500.text-white,
+[data-theme="light"] .bg-gradient-to-r.text-white,
+[data-theme="light"] .bg-gradient-to-tr.text-white {
+  color: #fff;
+}
+
 body {
   background-color: var(--bg-primary);
   color: var(--text-main);

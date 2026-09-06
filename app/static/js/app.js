@@ -1129,6 +1129,12 @@ function renderChart(heartbeats) {
   gradient.addColorStop(0, "rgba(6, 182, 212, 0.45)");
   gradient.addColorStop(1, "rgba(6, 182, 212, 0.0)");
 
+  const cssVars = getComputedStyle(document.documentElement);
+  const chartText = (cssVars.getPropertyValue("--text-muted") || "#9ca3af").trim();
+  const chartGrid = state.theme === "dark"
+    ? "rgba(55, 65, 81, 0.3)"
+    : "rgba(107, 114, 128, 0.2)";
+
   state.chartInstance = new Chart(ctx, {
     type: "line",
     data: {
@@ -1166,13 +1172,13 @@ function renderChart(heartbeats) {
       },
       scales: {
         x: {
-          grid: { color: "rgba(55, 65, 81, 0.3)" },
-          ticks: { color: "#9ca3af", maxTicksLimit: 8, font: { size: 10 } }
+          grid: { color: chartGrid },
+          ticks: { color: chartText, maxTicksLimit: 8, font: { size: 10 } }
         },
         y: {
           beginAtZero: true,
-          grid: { color: "rgba(55, 65, 81, 0.3)" },
-          ticks: { color: "#9ca3af", font: { size: 10 } }
+          grid: { color: chartGrid },
+          ticks: { color: chartText, font: { size: 10 } }
         }
       }
     }
