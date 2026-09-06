@@ -46,7 +46,7 @@ const I18N_ES = {
   "Username": "Usuario",
   "Password": "Contraseña",
   "Sign In": "Iniciar sesión",
-  "Welcome to Uptime Aurora": "Bienvenido a Uptime Aurora",
+  "Welcome to": "Bienvenido a",
   "Create your master administrator account": "Crea tu cuenta de administrador principal",
   "Admin Username": "Usuario administrador",
   "Confirm Password": "Confirmar contraseña",
@@ -287,10 +287,11 @@ function t(str) {
 }
 
 function applyI18n(html) {
-  if (state.lang !== "es" || typeof html !== "string") return html;
+  if (typeof html !== "string") return html;
 
-  // Protect code-bearing attributes and element identifiers so the dictionary
-  // replacements never corrupt handler function names (onclick), ids, or labels.
+  // Protect code-bearing attributes, element identifiers and the product brand
+  // name (Uptime Aurora) so dictionary replacements never corrupt handlers
+  // (onclick), ids, labels or the brand itself in any language.
   const protectedTokens = [];
   const protect = (match) => {
     protectedTokens.push(match);
@@ -302,10 +303,15 @@ function applyI18n(html) {
   clean = clean.replace(/\s+id="[^"]*"/g, protect);
   clean = clean.replace(/\s+for="[^"]*"/g, protect);
   clean = clean.replace(/\s+data-help-key="[^"]*"/g, protect);
+  clean = clean.replace(/\bUptime Aurora\b/g, protect);
 
-  let out = I18N_ES_ENTRIES.reduce((res, en) => res.split(en).join(I18N_ES[en]), clean);
-  out = out.replace(/\u0000(\d+)\u0000/g, (m, idx) => protectedTokens[+idx]);
-  return out;
+  const restore = (str) => str.replace(/\u0000(\d+)\u0000/g, (m, idx) => protectedTokens[+idx]);
+
+  if (state.lang === "es") {
+    let out = I18N_ES_ENTRIES.reduce((res, en) => res.split(en).join(I18N_ES[en]), clean);
+    return restore(out);
+  }
+  return restore(clean);
 }
 
 // --- API Helpers ---
