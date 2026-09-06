@@ -53,6 +53,78 @@ def get_ssl_expiry_days(hostname: str, port: int = 443, timeout: float = 5.0) ->
         return None
 
 
+def get_ssl_certificate_details(hostname: str, port: int = 443, timeout: float = 5.0) -> Optional[dict]:
+    """Retrieve detailed SSL certificate information for a host.
+
+    Returns a dict with issuer/subject/validity/serial info or None on failure.
+    """
+    try:
+        context = ssl.create_default_context()
+        with socket.create_connection((hostname, port), timeout=timeout) as sock:
+            with context.wrap_socket(sock, server_hostname=hostname) as ssock:
+                cert = ssock.getpeercert()
+                if not cert:
+                    return None
+
+                def short_dn(dn):
+                    parts = []
+                    def collect(node):
+                        if isinstance(node, dict):
+                            for k, v in node.items():
+                                if isinstance(v, (str, int)):
+                                    parts.append(f"{k}={v}")
+                                else:
+                                    collect(v)
+                        elif isinstance(node, (list, tuple)):
+                            if len(node) == 2 and isinstance(node[0], str):
+                                parts.append(f"{node[0]}={node[1]}")
+                            else:
+                                for item in node:
+                                    collect(item)
+                    collect(dn)
+                    return ", ".join(parts) if parts else "Unknown"
+
+                not_before_str = cert.get("notBefore", "")
+                not_after_str = cert.get("notAfter", "")
+                now = datetime.now(timezone.utc)
+
+                def parse_date(date_str):
+                    try:
+                        return datetime.strptime(date_str, "%b %d %H:%M:%S %Y %Z").replace(tzinfo=timezone.utc)
+                    except Exception:
+                        return None
+
+                nb = parse_date(not_before_str)
+                na = parse_date(not_after_str)
+                valid_days = None
+                expired_days = None
+                if na:
+                    days = (na - now).days
+                    if days < 0:
+                        expired_days = -days
+                    else:
+                        valid_days = days
+                elif nb:
+                    if nb > now:
+                        valid_days = int((nb - now).total_seconds() / 86400)
+
+                return {
+                    "subject": short_dn(cert.get("subject")),
+                    "issuer": short_dn(cert.get("issuer")),
+                    "serial_number": cert.get("serialNumber", "Unknown"),
+                    "version": cert.get("version", "Unknown"),
+                    "not_before": not_before_str,
+                    "not_after": not_after_str,
+                    "days_remaining": valid_days,
+                    "days_expired": expired_days,
+                    "is_expired": bool(expired_days),
+                    "sig_alg": cert.get("signatureAlgorithm", "Unknown"),
+                    "san": cert.get("subjectAltName"),
+                }
+    except Exception:
+        return None
+
+
 class CheckerService:
 
     @staticmethod

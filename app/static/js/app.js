@@ -75,6 +75,20 @@ const I18N_ES = {
   "SSL Certificate": "Certificado SSL",
   "Days": "Días",
   "Expired": "Expirado",
+  "View Certificate": "Ver certificado",
+  "Fetching certificate details...": "Obteniendo detalles del certificado...",
+  "Close": "Cerrar",
+  "Expires in": "Vence en",
+  "left": "restantes",
+  "Valid": "Válido",
+  "Issuer": "Emisor",
+  "Subject": "Sujeto",
+  "Subject Alternative Names (SAN)": "Nombres alternativos del sujeto (SAN)",
+  "Valid From (notBefore)": "Válido desde (notBefore)",
+  "Valid To (notAfter)": "Válido hasta (notAfter)",
+  "Signature Algorithm": "Algoritmo de firma",
+  "Serial Number": "Número de serie",
+  "Certificate unavailable": "Certificado no disponible",
   "Recent Checks (Last 60 Heartbeats)": "Verificaciones recientes (últimos 60 heartbeats)",
   "Total Checks: ": "Total de verificaciones: ",
   "Response Time History (ms)": "Historial de tiempo de respuesta (ms)",
@@ -1002,9 +1016,13 @@ function renderMonitorDetails(data) {
 
 <div class="glass-panel p-4">
           <span class="text-xs text-gray-400 uppercase tracking-wider font-medium">SSL Certificate</span>
-          <div class="text-2xl font-bold mt-1 ${data.cert_expiry_days !== null && data.cert_expiry_days !== undefined ? (data.cert_expiry_days < 0 ? 'text-rose-400' : (data.cert_expiry_days < 15 ? 'text-amber-400' : 'text-emerald-400')) : 'text-gray-400'}">
+          <div class="text-lg font-bold mt-1 ${data.cert_expiry_days !== null && data.cert_expiry_days !== undefined ? (data.cert_expiry_days < 0 ? 'text-rose-400' : (data.cert_expiry_days < 15 ? 'text-amber-400' : 'text-emerald-400')) : 'text-gray-400'}">
             ${data.cert_expiry_days !== null && data.cert_expiry_days !== undefined ? (data.cert_expiry_days < 0 ? `${Math.abs(data.cert_expiry_days)} ${'Days'} Expired` : `${data.cert_expiry_days} ${'Days'}`) : 'N/A'}
           </div>
+          ${data.type === 'http' ? `<button onclick="viewSSLCert(${data.id})" class="mt-2 px-2 py-1 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-medium rounded-md border border-gray-700 transition flex items-center gap-1" title="${(data.cert_expiry_days !== null && data.cert_expiry_days !== undefined) ? 'View Certificate Details' : 'Fetch Certificate Details'}">
+              <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+              View Certificate
+            </button>` : ''}
         </div>
       </div>
 
@@ -1680,6 +1698,108 @@ async function openMonitorNotificationsModal(monitorId) {
     `);
   } catch (err) {
     showToast(err.message, "error");
+  }
+}
+
+// --- SSL Certificate Details Modal ---
+async function viewSSLCert(monitorId) {
+  openModal(`
+    <div class="flex flex-col items-center justify-center py-12 text-gray-400">
+      <svg class="w-10 h-10 animate-spin text-cyan-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+      <p class="text-sm">Fetching certificate details...</p>
+    </div>
+  `);
+  try {
+    const data = await apiCall(`/api/monitors/${monitorId}/ssl`);
+    const monitor = state.monitors.find(m => m.id === monitorId);
+    if (!data.available) {
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-xl font-bold text-white">SSL Certificate</h3>
+          <button onclick="closeModal()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold rounded-lg">Close</button>
+        </div>
+        <div class="p-6 text-center">
+          <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-amber-950/60 flex items-center justify-center text-amber-400 mb-4">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.07 17.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+          </div>
+          <p class="text-gray-300 text-sm font-medium">${escapeHtml(data.reason || 'Certificate unavailable')}</p>
+          <p class="text-gray-500 text-xs mt-2">${escapeHtml(monitor?.name || ('Monitor #'+monitorId))}</p>
+        </div>
+      `);
+      return;
+    }
+    const days = data.days_remaining !== null && data.days_remaining !== undefined ? data.days_remaining : (data.days_expired !== null && data.days_expired !== undefined ? -data.days_expired : null);
+    const statusEl = days === null ? 
+      `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-gray-800 text-gray-300">N/A</span>` :
+      (days < 0 ? 
+        `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-rose-950/80 text-rose-300"> ${Math.abs(days)} ${t('Days')} ${t('Expired')}</span>` :
+        (days < 15 ? 
+          `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-950/80 text-amber-300"> ${t('Expires in')} ${days} ${t('Days')}</span>` :
+          `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950/80 text-emerald-300"> ${t('Valid')} · ${days} ${t('Days')} ${t('left')}</span>`));
+    const san = data.san && Array.isArray(data.san) ? data.san.map(s => `${s[0]}:${s[1]}`).join(", ") : (data.san ? JSON.stringify(data.san) : "N/A");
+    openModal(`
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-cyan-950/60 flex items-center justify-center text-cyan-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold text-white">SSL Certificate</h3>
+            <p class="text-xs text-gray-400">${escapeHtml(monitor?.name || ('Monitor #'+monitorId))}</p>
+          </div>
+        </div>
+        <button onclick="closeModal()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold rounded-lg">Close</button>
+      </div>
+      <div class="mb-4">${statusEl}</div>
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 bg-gray-900 border border-gray-800 rounded-xl">
+            <span class="text-[10px] uppercase tracking-wider font-medium text-gray-500">Issuer</span>
+            <div class="text-sm text-gray-200 mt-1 break-words">${escapeHtml(data.issuer || 'N/A')}</div>
+          </div>
+          <div class="p-3 bg-gray-900 border border-gray-800 rounded-xl">
+            <span class="text-[10px] uppercase tracking-wider font-medium text-gray-500">Subject</span>
+            <div class="text-sm text-gray-200 mt-1 break-words">${escapeHtml(data.subject || 'N/A')}</div>
+          </div>
+        </div>
+        <div class="p-3 bg-gray-900 border border-gray-800 rounded-xl">
+          <span class="text-[10px] uppercase tracking-wider font-medium text-gray-500">Subject Alternative Names (SAN)</span>
+          <div class="text-sm text-gray-300 mt-1 break-words">${escapeHtml(san)}</div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 bg-gray-900 border border-gray-800 rounded-xl">
+            <span class="text-[10px] uppercase tracking-wider font-medium text-gray-500">Valid From (notBefore)</span>
+            <div class="text-sm text-gray-200 mt-1 font-mono">${escapeHtml(data.not_before || 'N/A')}</div>
+          </div>
+          <div class="p-3 bg-gray-900 border border-gray-800 rounded-xl">
+            <span class="text-[10px] uppercase tracking-wider font-medium text-gray-500">Valid To (notAfter)</span>
+            <div class="text-sm text-gray-200 mt-1 font-mono">${escapeHtml(data.not_after || 'N/A')}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="p-3 bg-gray-900 border border-gray-800 rounded-xl">
+            <span class="text-[10px] uppercase tracking-wider font-medium text-gray-500">Signature Algorithm</span>
+            <div class="text-sm text-gray-200 mt-1">${escapeHtml(data.sig_alg || 'N/A')}</div>
+          </div>
+          <div class="p-3 bg-gray-900 border border-gray-800 rounded-xl">
+            <span class="text-[10px] uppercase tracking-wider font-medium text-gray-500">Version</span>
+            <div class="text-sm text-gray-200 mt-1">${escapeHtml(String(data.version ?? 'N/A'))}</div>
+          </div>
+          <div class="p-3 bg-gray-900 border border-gray-800 rounded-xl">
+            <span class="text-[10px] uppercase tracking-wider font-medium text-gray-500">Serial Number</span>
+            <div class="text-sm text-gray-200 mt-1 font-mono break-words">${escapeHtml(data.serial_number || 'N/A')}</div>
+          </div>
+        </div>
+      </div>
+    `);
+  } catch (err) {
+    openModal(`
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-white">SSL Certificate</h3>
+        <button onclick="closeModal()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold rounded-lg">Close</button>
+      </div>
+      <div class="p-6 text-center text-rose-400 text-sm">${escapeHtml(err.message)}</div>
+    `);
   }
 }
 

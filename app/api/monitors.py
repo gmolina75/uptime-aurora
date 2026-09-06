@@ -1,5 +1,7 @@
+import asyncio
 from datetime import datetime, timezone
 from typing import List, Optional
+from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, delete, update
@@ -10,6 +12,7 @@ from app.models.heartbeat import Heartbeat
 from app.schemas.monitor import MonitorCreate, MonitorUpdate, MonitorResponse
 from app.schemas.heartbeat import HeartbeatResponse
 from app.core.dependencies import get_current_user
+from app.services import checker
 from app.services.scheduler import scheduler
 from app.services.uptime import uptime_stats
 from app.core.ws_manager import ws_manager
@@ -235,6 +238,39 @@ async def resume_monitor(
 
     await ws_manager.broadcast("monitor_resumed", {"monitor_id": monitor_id})
     return {"success": True, "status": monitor.status}
+
+
+@router.get("/api/monitors/{monitor_id}/ssl")
+async def get_monitor_ssl_details(
+    monitor_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    """Retrieve detailed SSL certificate information for an HTTPS monitor."""
+    monitor = await db.get(Monitor, monitor_id)
+    if not monitor:
+        raise HTTPException(status_code=404, detail="Monitor not found")
+
+    if monitor.type != MonitorType.HTTP:
+        return {"available": False, "reason": "Only applicable to HTTP(s) monitors"}
+
+    if not monitor.url:
+        return {"available": False, "reason": "Monitor has no URL configured"}
+
+    parsed = urlparse(monitor.url if "://" in monitor.url else f"https://{monitor.url}")
+    host = parsed.hostname
+    if not host:
+        return {"available": False, "reason": "Monitor has no valid hostname"}
+
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    details = await asyncio.to_thread(
+        checker.get_ssl_certificate_details, host, port, 5.0
+    )
+    if details is None:
+        return {"available": False, "reason": "Could not retrieve SSL certificate"}
+
+    details["available"] = True
+    return details
 
 
 @router.post("/api/monitors/{monitor_id}/check")
