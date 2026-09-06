@@ -16,7 +16,7 @@ from app.schemas.status_page import (
     StatusPageResponse,
     PublicStatusPageData
 )
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_admin, get_current_user
 from app.services.uptime import uptime_stats
 from app.i18n import get_default_language
 
@@ -40,7 +40,7 @@ async def list_status_pages(
 async def create_status_page(
     page_in: StatusPageCreate,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Create a new status page."""
     # Check if slug exists
@@ -73,7 +73,7 @@ async def update_status_page(
     page_id: int,
     page_in: StatusPageUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Update status page configuration."""
     page = await db.get(StatusPage, page_id)
@@ -99,7 +99,7 @@ async def update_status_page(
 async def delete_status_page(
     page_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Delete status page."""
     page = await db.get(StatusPage, page_id)

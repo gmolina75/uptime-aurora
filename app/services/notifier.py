@@ -270,11 +270,14 @@ class NotifierService:
         username = config.get("username")
         password = config.get("password")
         from_email = config.get("from_email", username)
-        to_email = config.get("to_email")
-        use_tls = config.get("tls", True)
+        to_email_raw = config.get("to_email", "")
+        security = config.get("security", "starttls")  # starttls, ssl, none
+        auth_method = config.get("auth_method", "plain")  # plain, xoauth2
 
-        if not hostname or not to_email:
-            return {"success": False, "message": "SMTP hostname and recipient (to_email) required"}
+        # Parse comma-separated recipients
+        to_emails = [e.strip() for e in to_email_raw.split(",") if e.strip()]
+        if not hostname or not to_emails:
+            return {"success": False, "message": "SMTP hostname and at least one recipient (to_email) required"}
 
         state_phrase = tr(lang, "is_up") if is_up else tr(lang, "is_down")
         subject = f"[{title}] {name} {state_phrase}"
@@ -302,8 +305,21 @@ class NotifierService:
         message = MIMEMultipart("alternative")
         message["Subject"] = subject
         message["From"] = from_email
-        message["To"] = to_email
+        message["To"] = ", ".join(to_emails)
         message.attach(MIMEText(html_body, "html"))
+
+        # Determine TLS settings based on security mode
+        if security == "ssl":
+            # SSL/TLS from start (implicit TLS, port 465)
+            use_tls = True
+            start_tls = False
+        elif security == "starttls":
+            # STARTTLS (explicit TLS, port 587)
+            use_tls = False
+            start_tls = True
+        else:  # none
+            use_tls = False
+            start_tls = False
 
         try:
             await aiosmtplib.send(
@@ -312,10 +328,10 @@ class NotifierService:
                 port=port,
                 username=username if username else None,
                 password=password if password else None,
-                start_tls=use_tls and port != 465,
-                use_tls=port == 465
+                start_tls=start_tls,
+                use_tls=use_tls,
             )
-            return {"success": True, "message": "Email sent successfully"}
+            return {"success": True, "message": f"Email sent successfully to {len(to_emails)} recipient(s)"}
         except Exception as e:
             return {"success": False, "message": f"SMTP Error: {str(e)}"}
 

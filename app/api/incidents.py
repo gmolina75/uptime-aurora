@@ -7,7 +7,7 @@ from sqlalchemy import select, desc
 from app.database import get_db
 from app.models.incident import Incident
 from app.schemas.incident import IncidentCreate, IncidentUpdate, IncidentResponse
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_admin, get_current_user
 
 router = APIRouter(prefix="/api/incidents", tags=["incidents"])
 

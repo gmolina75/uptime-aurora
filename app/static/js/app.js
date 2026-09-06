@@ -1295,7 +1295,15 @@ const FIELD_HELP = {
     mqtt_username: "Usuario MQTT (opcional) si tu broker requiere autenticación. Déjalo vacío si el broker es público o sin contraseña.",
     mqtt_topic: "Topic MQTT donde se publicarán las alertas, p. ej. uptime-aurora/alerts. Debe tener al menos un carácter y puede usar niveles '/'. Los suscriptores de ese topic recibirán el JSON de alerta.",
     mqtt_qos: "QoS (Quality of Service) de la publicación: 0 = a lo sumo una vez (rápido, sin confirmación), 1 = al menos una vez (confirmado), 2 = exactamente una vez (más confiable, más lento).",
-    ndm: "Alerta por N-de-M fallos: el monitor solo pasa a CAÍDO cuando al menos N de los últimos M chequeos fallan. Tolerante a fallos puntuales aislados. Ej.: N=3 de M=5 = se marca caído tras 3 fallos en los últimos 5 chequeos."
+    ndm: "Alerta por N-de-M fallos: el monitor solo pasa a CAÍDO cuando al menos N de los últimos M chequeos fallan. Tolerante a fallos puntuales aislados. Ej.: N=3 de M=5 = se marca caído tras 3 fallos en los últimos 5 chequeos.",
+    smtp_host: "Servidor SMTP (hostname). Ej.: smtp.gmail.com, smtp.office365.com, mail.tu-dominio.com.",
+    smtp_port: "Puerto del servidor SMTP. 587 para STARTTLS (recomendado), 465 para SSL/TLS, 25 para sin cifrado.",
+    smtp_user: "Usuario para autenticación SMTP. Normalmente es tu dirección de correo completa.",
+    smtp_pass: "Contraseña o App Password para autenticación. En Gmail usa una 'App Password' (no tu contraseña normal).",
+    smtp_from: "Dirección remitente (From) que verán los destinatarios. Por defecto usa el usuario SMTP.",
+    smtp_to: "Destinatarios de la alerta, separados por coma. Ej.: admin@empresa.com, ops@empresa.com",
+    smtp_security: "Modo de seguridad: STARTTLS (puerto 587, actualiza conexión a TLS), SSL/TLS (puerto 465, conexión cifrada desde el inicio), None (sin cifrado, no recomendado).",
+    smtp_auth: "Método de autenticación: PLAIN/LOGIN (estándar, usuario/contraseña) o XOAUTH2 (para Gmail con OAuth2).",
   },
   en: {
     type: "Defines how the monitor is checked. HTTP(s) tests a website over HTTP/HTTPS; TCP Port opens a connection to a port; Ping sends an ICMP/Socket probe; DNS queries a DNS record; Keyword looks for text in an HTTP page; Push receives heartbeats sent from outside.",
@@ -1328,7 +1336,15 @@ const FIELD_HELP = {
     mqtt_username: "MQTT username (optional) if your broker requires authentication. Leave empty for public / passwordless brokers.",
     mqtt_topic: "MQTT topic where alerts are published, e.g. uptime-aurora/alerts. Must have at least one character and can use '/' levels. Subscribers to that topic receive the alert JSON.",
     mqtt_qos: "QoS (Quality of Service) of the publication: 0 = at most once (fast, no ack), 1 = at least once (acknowledged), 2 = exactly once (most reliable, slower).",
-    ndm: "N-of-M failure alerting: the monitor only flips to DOWN when at least N of the last M checks fail. Tolerates isolated blips. E.g. N=3 of M=5 = goes down after 3 failures in the last 5 checks."
+    ndm: "N-of-M failure alerting: the monitor only flips to DOWN when at least N of the last M checks fail. Tolerates isolated blips. E.g. N=3 of M=5 = goes down after 3 failures in the last 5 checks.",
+    smtp_host: "SMTP server hostname. E.g. smtp.gmail.com, smtp.office365.com, mail.your-domain.com.",
+    smtp_port: "SMTP server port. 587 for STARTTLS (recommended), 465 for SSL/TLS, 25 for unencrypted.",
+    smtp_user: "Username for SMTP authentication. Usually your full email address.",
+    smtp_pass: "Password or App Password for authentication. For Gmail use an 'App Password' (not your regular password).",
+    smtp_from: "From address recipients will see. Defaults to SMTP username.",
+    smtp_to: "Recipient email(s), comma-separated. E.g.: admin@company.com, ops@company.com",
+    smtp_security: "Security mode: STARTTLS (port 587, upgrades to TLS), SSL/TLS (port 465, encrypted from start), None (unencrypted, not recommended).",
+    smtp_auth: "Authentication method: PLAIN/LOGIN (standard user/pass) or XOAUTH2 (for Gmail OAuth2).",
   }
 };
 
@@ -1994,29 +2010,49 @@ function openAddNotificationForm() {
 
       <!-- SMTP Fields -->
       <div id="n-smtp-group" class="hidden space-y-3">
-        <div class="grid grid-cols-3 gap-2">
-          <div class="col-span-2">
-            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">SMTP Host</label>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">SMTP Host ${fieldHelp('smtp_host')}</label>
             <input type="text" id="n-smtp-host" placeholder="smtp.gmail.com" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Port</label>
+            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Port ${fieldHelp('smtp_port')}</label>
             <input type="number" id="n-smtp-port" value="587" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Username / From</label>
-            <input type="text" id="n-smtp-user" placeholder="alerts@example.com" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Password</label>
-            <input type="password" id="n-smtp-pass" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
-          </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Username ${fieldHelp('smtp_user')}</label>
+          <input type="text" id="n-smtp-user" placeholder="alerts@example.com" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">To Email</label>
-          <input type="email" id="n-smtp-to" placeholder="admin@example.com" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Password ${fieldHelp('smtp_pass')}</label>
+          <input type="password" id="n-smtp-pass" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">From Email ${fieldHelp('smtp_from')}</label>
+          <input type="email" id="n-smtp-from" placeholder="alerts@example.com" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">To Email(s) ${fieldHelp('smtp_to')}</label>
+          <input type="text" id="n-smtp-to" placeholder="admin@example.com, ops@example.com" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
+          <p class="text-[11px] text-gray-500 mt-1">Comma-separated list of recipient emails</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Security ${fieldHelp('smtp_security')}</label>
+            <select id="n-smtp-security" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200">
+              <option value="starttls">STARTTLS (port 587)</option>
+              <option value="ssl">SSL/TLS (port 465)</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Auth Method ${fieldHelp('smtp_auth')}</label>
+            <select id="n-smtp-auth" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200">
+              <option value="plain">PLAIN / LOGIN</option>
+              <option value="xoauth2">XOAUTH2 (Gmail)</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -2124,8 +2160,10 @@ async function handleSaveNotification(e) {
     config.port = parseInt(document.getElementById("n-smtp-port").value);
     config.username = document.getElementById("n-smtp-user").value;
     config.password = document.getElementById("n-smtp-pass").value;
-    config.from_email = config.username;
+    config.from_email = document.getElementById("n-smtp-from").value || document.getElementById("n-smtp-user").value;
     config.to_email = document.getElementById("n-smtp-to").value;
+    config.security = document.getElementById("n-smtp-security").value; // starttls, ssl, none
+    config.auth_method = document.getElementById("n-smtp-auth").value; // plain, xoauth2
   } else if (type === "mqtt") {
     config.host = document.getElementById("n-mqtt-host").value;
     config.port = parseInt(document.getElementById("n-mqtt-port").value || "1883");

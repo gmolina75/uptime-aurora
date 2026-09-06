@@ -11,7 +11,7 @@ from app.models.monitor import Monitor, MonitorStatus, MonitorType
 from app.models.heartbeat import Heartbeat
 from app.schemas.monitor import MonitorCreate, MonitorUpdate, MonitorResponse
 from app.schemas.heartbeat import HeartbeatResponse
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_admin, get_current_user
 from app.core.rate_limiter import push_rate_limiter
 from app.config import settings
 from app.services import checker
@@ -101,7 +101,7 @@ async def list_monitors(
 async def create_monitor(
     monitor_in: MonitorCreate,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Create a new monitor and trigger its first check immediately."""
     monitor = Monitor(**monitor_in.model_dump())
@@ -161,7 +161,7 @@ async def update_monitor(
     monitor_id: int,
     monitor_in: MonitorUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Update monitor configuration and adjust background scheduling."""
     monitor = await db.get(Monitor, monitor_id)
@@ -189,7 +189,7 @@ async def update_monitor(
 async def delete_monitor(
     monitor_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Delete a monitor and all its recorded heartbeats."""
     monitor = await db.get(Monitor, monitor_id)
@@ -208,7 +208,7 @@ async def delete_monitor(
 async def pause_monitor(
     monitor_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Pause a monitor."""
     monitor = await db.get(Monitor, monitor_id)
@@ -228,7 +228,7 @@ async def pause_monitor(
 async def resume_monitor(
     monitor_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Resume a monitor."""
     monitor = await db.get(Monitor, monitor_id)
@@ -282,7 +282,7 @@ async def get_monitor_ssl_details(
 async def check_monitor_now(
     monitor_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Trigger an instant manual check on demand."""
     monitor = await db.get(Monitor, monitor_id)
@@ -297,7 +297,7 @@ async def check_monitor_now(
 async def clear_heartbeats(
     monitor_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Clear all historical heartbeats for a monitor."""
     monitor = await db.get(Monitor, monitor_id)

@@ -13,7 +13,7 @@ from app.schemas.notification import (
     NotificationResponse,
     NotificationTestRequest
 )
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_admin, get_current_user
 from app.services.notifier import NotifierService
 
 router = APIRouter(prefix="/api/notifications", tags=["notifications"])
@@ -31,7 +31,7 @@ async def list_notifications(
 async def create_notification(
     notification_in: NotificationCreate,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Create a new notification channel."""
     notification = Notification(**notification_in.model_dump())
@@ -45,7 +45,7 @@ async def update_notification(
     notification_id: int,
     notification_in: NotificationUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Update an existing notification channel."""
     notification = await db.get(Notification, notification_id)
@@ -64,7 +64,7 @@ async def update_notification(
 async def delete_notification(
     notification_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Delete a notification channel."""
     notification = await db.get(Notification, notification_id)
@@ -96,7 +96,7 @@ async def assign_notification_to_monitor(
     monitor_id: int,
     notification_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Assign a notification channel to a specific monitor."""
     monitor = await db.get(Monitor, monitor_id)
@@ -124,7 +124,7 @@ async def unassign_notification_from_monitor(
     monitor_id: int,
     notification_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Remove a notification channel from a specific monitor."""
     existing = await db.execute(
@@ -151,7 +151,7 @@ async def get_telegram_updates(
 async def test_notification(
     req: NotificationTestRequest,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Send a test message using existing notification ID or test parameters."""
     if req.id:
