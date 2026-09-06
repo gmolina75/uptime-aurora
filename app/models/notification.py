@@ -8,6 +8,7 @@ class NotificationType:
     TELEGRAM = "telegram"
     SLACK = "slack"
     SMTP = "smtp"
+    MQTT = "mqtt"
 
 class MonitorNotification(Base):
     """Association between a monitor and a specific notification channel."""

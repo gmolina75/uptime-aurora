@@ -130,13 +130,22 @@ const I18N_ES = {
   "Monitor created successfully": "Monitor creado con éxito",
   "Notification Channels": "Canales de notificación",
   "+ Add Channel": "+ Agregar canal",
-  "No notification channels set up yet. Add Discord, Telegram, Slack, Webhook, or SMTP.": "Aún no hay canales de notificación configurados. Agrega Discord, Telegram, Slack, Webhook o SMTP.",
+  "No notification channels set up yet. Add Discord, Telegram, Slack, Webhook, SMTP, or MQTT.": "Aún no hay canales de notificación configurados. Agrega Discord, Telegram, Slack, Webhook, SMTP o MQTT.",
   "Applied to all monitors": "Aplicado a todos los monitores",
   "Custom": "Personalizado",
   "Test": "Probar",
   "Add Notification Channel": "Agregar canal de notificación",
 "Notification Type": "Tipo de notificación",
   "Generic Webhook (HTTP POST)": "Webhook genérico (POST HTTP)",
+  "MQTT Broker": "Servidor MQTT",
+  "MQTT Host": "Servidor MQTT (Host)",
+  "MQTT Port": "Puerto MQTT",
+  "MQTT Username": "Usuario MQTT",
+  "MQTT Password": "Contraseña MQTT",
+  "MQTT Topic": "Topic MQTT",
+  "MQTT QoS": "QoS MQTT",
+  "Client ID (Optional)": "ID de cliente (opcional)",
+  "Connect to secure broker (TLS)": "Conectar al broker seguro (TLS)",
   "Webhook URL": "URL del webhook",
   "Bot Token (from @BotFather)": "Token del bot (de @BotFather)",
   "Chat ID or @channel": "Chat ID o @canal",
@@ -1274,7 +1283,12 @@ const FIELD_HELP = {
     schedule_start: "Hora de inicio (0-23) de la ventana de monitoreo. Ej.: 9 = empieza a las 09:00 (hora local del servidor).",
     schedule_end: "Hora de fin (0-23) de la ventana de monitoreo. Si es menor que la de inicio, la ventana cruza la medianoche (22:00 → 06:00).",
     schedule_days: "Días de la semana en que se aplica la ventana de monitoreo. Marca los días deseados; por defecto todos (L-D).",
-    advanced: "Opciones avanzadas de la petición HTTP: método, códigos de estado aceptados, encabezados y cuerpo. Útil para APIs con autenticación."
+    advanced: "Opciones avanzadas de la petición HTTP: método, códigos de estado aceptados, encabezados y cuerpo. Útil para APIs con autenticación.",
+    mqtt_host: "Dirección (hostname o IP) de tu servidor MQTT. Es donde se publicarán las alertas como mensajes JSON.",
+    mqtt_port: "Puerto del broker MQTT. Por defecto 1883 para conexiones normales; 8883 para conexiones seguras (TLS).",
+    mqtt_username: "Usuario MQTT (opcional) si tu broker requiere autenticación. Déjalo vacío si el broker es público o sin contraseña.",
+    mqtt_topic: "Topic MQTT donde se publicarán las alertas, p. ej. uptime-aurora/alerts. Debe tener al menos un carácter y puede usar niveles '/'. Los suscriptores de ese topic recibirán el JSON de alerta.",
+    mqtt_qos: "QoS (Quality of Service) de la publicación: 0 = a lo sumo una vez (rápido, sin confirmación), 1 = al menos una vez (confirmado), 2 = exactamente una vez (más confiable, más lento)."
   },
   en: {
     type: "Defines how the monitor is checked. HTTP(s) tests a website over HTTP/HTTPS; TCP Port opens a connection to a port; Ping sends an ICMP/Socket probe; DNS queries a DNS record; Keyword looks for text in an HTTP page; Push receives heartbeats sent from outside.",
@@ -1301,7 +1315,12 @@ const FIELD_HELP = {
     schedule_start: "Start hour (0-23) of the monitoring window. E.g.: 9 = starts at 09:00 (server local time).",
     schedule_end: "End hour (0-23) of the monitoring window. If lower than start, the window crosses midnight (22:00 → 06:00).",
     schedule_days: "Days of the week when the monitoring window applies. Check the desired days; all days by default (Mon-Sun).",
-    advanced: "Advanced HTTP request options: method, accepted status codes, headers and body. Useful for APIs with authentication."
+    advanced: "Advanced HTTP request options: method, accepted status codes, headers and body. Useful for APIs with authentication.",
+    mqtt_host: "Address (hostname or IP) of your MQTT server. Alerts are published there as JSON messages.",
+    mqtt_port: "MQTT broker port. Default 1883 for normal connections; 8883 for secure (TLS) connections.",
+    mqtt_username: "MQTT username (optional) if your broker requires authentication. Leave empty for public / passwordless brokers.",
+    mqtt_topic: "MQTT topic where alerts are published, e.g. uptime-aurora/alerts. Must have at least one character and can use '/' levels. Subscribers to that topic receive the alert JSON.",
+    mqtt_qos: "QoS (Quality of Service) of the publication: 0 = at most once (fast, no ack), 1 = at least once (acknowledged), 2 = exactly once (most reliable, slower)."
   }
 };
 
@@ -1345,7 +1364,7 @@ const HELP_DOCS = {
     { id: "dashboard", title: "Panel principal (Dashboard)", body: "La barra superior contiene el acceso a todas las secciones: botón para <b>Agregar Monitor</b>, <b>Páginas de Estado</b>, <b>Notificaciones</b>, selector de <b>idioma</b> (Español/Inglés), botón de <b>Ayuda</b> (?), <b>Créditos</b>, <b>Ajustes</b> y <b>Cerrar Sesión</b>. El indicador <b>Live</b> verde confirma la conexión en tiempo real. En la columna izquierda puedes <b>buscar</b> monitores por nombre o URL y <b>filtrarlos</b> por estado (Todos / Activos / Caídos / Pausados). Cada tarjeta muestra el estado, latencia actual, uptime de 24h y una mini barra con los últimos checks. Al hacer clic en un monitor se abren sus detalles: métricas de uptime (24h/7d/30d), latencia promedio, percentiles p50/p95, días restantes del certificado SSL, barra de heartbeats interactiva y gráfico de latencia." },
     { id: "monitors", title: "Monitores", body: "Los monitores son las comprobaciones periódicas del sistema. Al crearlo eliges un <b>tipo</b>: <ul class='list-disc pl-5 space-y-1'><li><b>HTTP(s)</b>: pide una URL y valida el código de estado (p. ej. 200-299).</li><li><b>TCP Port</b>: abre una conexión TCP al host y puerto indicados.</li><li><b>Ping (ICMP/Socket)</b>: envía un ping al host (si ICMP no está disponible usa TCP al puerto 80).</li><li><b>DNS</b>: consulta un registro DNS (A, AAAA, CNAME, MX, TXT) y verifica que exista.</li><li><b>Keyword (HTTP)</b>: como HTTP, pero además verifica que la respuesta contenga un texto específico.</li><li><b>Push (Heartbeat Inverso)</b>: espera que un servicio externo envíe pings; ver sección Push.</li></ul> Campos comunes: <b>Friendly Name</b>, <b>Interval (Sec)</b> (mínimo 10), <b>Retries</b> (reintentos antes de marcar caído), <b>Timeout</b>, <b>Tags</b>, <b>Slow Threshold</b> (alerta SLOW si supera el umbral) y <b>SSL Warn (days)</b>. Sección <b>Advanced Options</b> (solo HTTP/Keyword): método, códigos de estado aceptados, headers JSON y body. Sección <b>Schedule</b>: ventana de tiempo en la que el monitor está activo. Estados posibles: <b>Activo (UP)</b>, <b>Caído (DOWN)</b>, <b>Pendiente (PENDING)</b> durante los reintentos y <b>Pausado (PAUSED)</b>." },
     { id: "monitor_actions", title: "Acciones sobre un monitor", body: "En el panel de detalles del monitor tienes: <b>Verificar ahora</b> (comprobación manual e inmediata), <b>Pausar/Reanudar</b> (detiene o reanuda el monitoreo), <b>Editar</b>, <b>Asignar notificaciones</b> (canales específicos para ese monitor) y <b>Eliminar</b> (borra el monitor y su historial). El botón <b>Limpiar historial</b> borra solo los registros de heartbeats." },
-    { id: "notifications", title: "Notificaciones", body: "Los canales de notificación son la forma en que Uptime Aurora te avisa. Tipos soportados: <b>Discord</b> (webhook URL), <b>Slack</b> (webhook URL), <b>Telegram</b> (bot token de @BotFather, chat ID o @canal, thread ID opcional), <b>Email (SMTP)</b> (host, puerto, usuario, contraseña y destinatario) y <b>Webhook genérico</b> (POST a una URL). Un canal se marca como <b>predeterminado</b>: los predeterminados se aplican automáticamente a todos los monitores. También puedes asignar canales adicionales a monitores individuales. Usa <b>Test</b> para probar un canal. Las alertas se envían en los cambios de estado (caída / recuperación), cuando un monitor supera el umbral de lentitud (SLOW) y para el vencimiento del certificado SSL." },
+    { id: "notifications", title: "Notificaciones", body: "Los canales de notificación son la forma en que Uptime Aurora te avisa. Tipos soportados: <b>Discord</b> (webhook URL), <b>Slack</b> (webhook URL), <b>Telegram</b> (bot token de @BotFather, chat ID o @canal, thread ID opcional), <b>Email (SMTP)</b> (host, puerto, usuario, contraseña y destinatario) y <b>Webhook genérico</b> (POST a una URL). También <b>MQTT</b>: publica la alerta como JSON en un topic de tu servidor MQTT (host, puerto 1883/8883, usuario/contraseña opcionales, QoS y TLS). El suscriptor recibe un JSON con título, monitor, estado (up/down), mensaje, latencia y hora. Un canal se marca como <b>predeterminado</b>: los predeterminados se aplican automáticamente a todos los monitores. También puedes asignar canales adicionales a monitores individuales. Usa <b>Test</b> para probar un canal. Las alertas se envían en los cambios de estado (caída / recuperación), cuando un monitor supera el umbral de lentitud (SLOW) y para el vencimiento del certificado SSL." },
     { id: "status_pages", title: "Páginas de Estado", body: `Las páginas de estado son <b>páginas públicas</b> (no requieren iniciar sesión) que muestran la disponibilidad de tus servicios, ideales para compartirlas con clientes o tu equipo. Es como una página tipo "GitHub Status".
 <br><br><b>Paso a paso para crear una:</b>
 <ol class='list-decimal pl-5 space-y-1'>
@@ -1374,7 +1393,7 @@ const HELP_DOCS = {
     { id: "dashboard", title: "Dashboard", body: "The top bar has access to every section: <b>Add Monitor</b>, <b>Status Pages</b>, <b>Notifications</b>, <b>language</b> selector (English/Spanish), <b>Help</b> (?), <b>Credits</b>, <b>Settings</b> and <b>Sign Out</b>. The green <b>Live</b> indicator confirms the real-time connection. In the left column you can <b>search</b> monitors by name or URL and <b>filter</b> them by status (All / Up / Down / Paused). Each card shows the status, current latency, 24h uptime and a mini bar with the latest checks. Clicking a monitor opens its details: uptime metrics (24h/7d/30d), average latency, p50/p95 percentiles, SSL certificate days left, interactive heartbeat bar and latency chart." },
     { id: "monitors", title: "Monitors", body: "Monitors are the system's periodic checks. When creating one you choose a <b>type</b>: <ul class='list-disc pl-5 space-y-1'><li><b>HTTP(s)</b>: requests a URL and validates the status code (e.g. 200-299).</li><li><b>TCP Port</b>: opens a TCP connection to the given host/port.</li><li><b>Ping (ICMP/Socket)</b>: pings the host (fallbacks to TCP port 80 when ICMP is unavailable).</li><li><b>DNS</b>: queries a DNS record (A, AAAA, CNAME, MX, TXT) and verifies it exists.</li><li><b>Keyword (HTTP)</b>: like HTTP, but also verifies the response contains a specific text.</li><li><b>Push (Reverse Heartbeat)</b>: waits for an external service to send pings; see the Push section.</li></ul> Common fields: <b>Friendly Name</b>, <b>Interval (Sec)</b> (minimum 10), <b>Retries</b> (attempts before marking down), <b>Timeout</b>, <b>Tags</b>, <b>Slow Threshold</b> (SLOW alert when above the threshold) and <b>SSL Warn (days)</b>. <b>Advanced Options</b> section (HTTP/Keyword only): method, accepted status codes, JSON headers and body. <b>Schedule</b> section: time window during which the monitor is active. Possible states: <b>Up</b>, <b>Down</b>, <b>Pending</b> during retries and <b>Paused</b>." },
     { id: "monitor_actions", title: "Monitor actions", body: "In the monitor details panel you have: <b>Check Now</b> (manual immediate check), <b>Pause/Resume</b> (stops or resumes monitoring), <b>Edit</b>, <b>Assign notifications</b> (channels specific to that monitor) and <b>Delete</b> (removes the monitor and its history). The <b>Clear Heartbeats</b> button deletes only the heartbeat records." },
-    { id: "notifications", title: "Notifications", body: "Notification channels are how Uptime Aurora alerts you. Supported types: <b>Discord</b> (webhook URL), <b>Slack</b> (webhook URL), <b>Telegram</b> (bot token from @BotFather, chat ID or @channel, optional thread ID), <b>Email (SMTP)</b> (host, port, user, password and recipient) and <b>Generic Webhook</b> (POST to a URL). A channel can be marked as <b>default</b>: defaults apply automatically to every monitor. You can also assign extra channels to individual monitors. Use <b>Test</b> to try a channel. Alerts are sent on status changes (down / recovery), when a monitor exceeds the slowness threshold (SLOW) and for SSL certificate expiration." },
+    { id: "notifications", title: "Notifications", body: "Notification channels are how Uptime Aurora alerts you. Supported types: <b>Discord</b> (webhook URL), <b>Slack</b> (webhook URL), <b>Telegram</b> (bot token from @BotFather, chat ID or @channel, optional thread ID), <b>Email (SMTP)</b> (host, port, user, password and recipient), <b>Generic Webhook</b> (POST to a URL) and <b>MQTT</b> (publishes the alert as JSON on a topic of your MQTT broker: host, port 1883/8883, optional user/password, QoS and TLS). Subscribers receive a JSON with title, monitor, status (up/down), message, latency and time. A channel can be marked as <b>default</b>: defaults apply automatically to every monitor. You can also assign extra channels to individual monitors. Use <b>Test</b> to try a channel. Alerts are sent on status changes (down / recovery), when a monitor exceeds the slowness threshold (SLOW) and for SSL certificate expiration." },
     { id: "status_pages", title: "Status Pages", body: `Status pages are <b>public pages</b> (no login required) that show the availability of your services — great for sharing with customers or your team. Think of it like a "GitHub Status" page.
 <br><br><b>Step by step to create one:</b>
 <ol class='list-decimal pl-5 space-y-1'>
@@ -1862,7 +1881,7 @@ async function openNotificationsModal() {
 
       <div class="space-y-2 max-h-96 overflow-y-auto">
         ${list.length === 0 ? `
-          <p class="text-gray-400 text-sm py-6 text-center">No notification channels set up yet. Add Discord, Telegram, Slack, Webhook, or SMTP.</p>
+          <p class="text-gray-400 text-sm py-6 text-center">No notification channels set up yet. Add Discord, Telegram, Slack, Webhook, SMTP, or MQTT.</p>
         ` : list.map(n => `
           <div class="p-3 bg-gray-900/90 border border-gray-800 rounded-xl flex items-center justify-between">
             <div>
@@ -1901,6 +1920,7 @@ function openAddNotificationForm() {
           <option value="telegram">Telegram Bot</option>
           <option value="webhook">Generic Webhook (HTTP POST)</option>
           <option value="smtp">Email (SMTP)</option>
+          <option value="mqtt">MQTT Broker</option>
         </select>
       </div>
 
@@ -1967,6 +1987,69 @@ function openAddNotificationForm() {
         </div>
       </div>
 
+      <!-- MQTT Fields -->
+      <div id="n-mqtt-group" class="hidden space-y-3">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <div class="flex items-center gap-1">
+              <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">MQTT Host</label>
+              ${fieldHelp('mqtt_host')}
+            </div>
+            <input type="text" id="n-mqtt-host" placeholder="broker.example.com" required class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
+          </div>
+          <div>
+            <div class="flex items-center gap-1">
+              <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">MQTT Port</label>
+              ${fieldHelp('mqtt_port')}
+            </div>
+            <input type="number" id="n-mqtt-port" value="1883" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <div class="flex items-center gap-1">
+              <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">MQTT Username</label>
+              ${fieldHelp('mqtt_username')}
+            </div>
+            <input type="text" id="n-mqtt-username" placeholder="user (optional)" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">MQTT Password</label>
+            <input type="password" id="n-mqtt-password" placeholder="•••••••• (optional)" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <div class="flex items-center gap-1">
+              <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">MQTT Topic</label>
+              ${fieldHelp('mqtt_topic')}
+            </div>
+            <input type="text" id="n-mqtt-topic" placeholder="uptime-aurora/alerts" required class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
+          </div>
+          <div>
+            <div class="flex items-center gap-1">
+              <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">QoS</label>
+              ${fieldHelp('mqtt_qos')}
+            </div>
+            <select id="n-mqtt-qos" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200">
+              <option value="0">0 (at most once)</option>
+              <option value="1">1 (at least once)</option>
+              <option value="2">2 (exactly once)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Client ID (Optional)</label>
+            <input type="text" id="n-mqtt-client-id" placeholder="uptime-aurora" class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200" />
+          </div>
+          <label class="flex items-center gap-2 mt-6 cursor-pointer">
+            <input type="checkbox" id="n-mqtt-tls" class="rounded bg-gray-800 border-gray-700" />
+            <span class="text-sm text-gray-300">Connect to secure broker (TLS)</span>
+          </label>
+        </div>
+      </div>
+
       <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-800">
         <button type="button" onclick="openNotificationsModal()" class="px-4 py-2 bg-gray-800 text-gray-300 text-sm font-medium rounded-lg">Back</button>
         <button type="submit" class="px-5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold rounded-lg shadow-lg">Save Channel</button>
@@ -1981,10 +2064,12 @@ function handleNotificationTypeChange(type) {
   const webhookGroup = document.getElementById("n-webhook-group");
   const telegramGroup = document.getElementById("n-telegram-group");
   const smtpGroup = document.getElementById("n-smtp-group");
+  const mqttGroup = document.getElementById("n-mqtt-group");
 
   if (webhookGroup) webhookGroup.classList.toggle("hidden", type !== "discord" && type !== "slack" && type !== "webhook");
   if (telegramGroup) telegramGroup.classList.toggle("hidden", type !== "telegram");
   if (smtpGroup) smtpGroup.classList.toggle("hidden", type !== "smtp");
+  if (mqttGroup) mqttGroup.classList.toggle("hidden", type !== "mqtt");
 }
 
 async function handleSaveNotification(e) {
@@ -2008,6 +2093,15 @@ async function handleSaveNotification(e) {
     config.password = document.getElementById("n-smtp-pass").value;
     config.from_email = config.username;
     config.to_email = document.getElementById("n-smtp-to").value;
+  } else if (type === "mqtt") {
+    config.host = document.getElementById("n-mqtt-host").value;
+    config.port = parseInt(document.getElementById("n-mqtt-port").value || "1883");
+    config.username = document.getElementById("n-mqtt-username").value;
+    config.password = document.getElementById("n-mqtt-password").value;
+    config.topic = document.getElementById("n-mqtt-topic").value;
+    config.qos = parseInt(document.getElementById("n-mqtt-qos").value || "0");
+    config.client_id = document.getElementById("n-mqtt-client-id").value || "uptime-aurora";
+    config.tls = document.getElementById("n-mqtt-tls").checked;
   }
 
   try {

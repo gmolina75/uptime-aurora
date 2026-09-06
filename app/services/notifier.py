@@ -1,9 +1,11 @@
 import json
 import logging
+import ssl as ssl_module
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional
 import aiohttp
 import aiosmtplib
+import aiomqtt
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
@@ -77,6 +79,8 @@ class NotifierService:
             return await NotifierService._send_webhook(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str, lang)
         elif ntype == NotificationType.SMTP:
             return await NotifierService._send_smtp(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str, lang)
+        elif ntype == NotificationType.MQTT:
+            return await NotifierService._send_mqtt(config, state_title, monitor_name, monitor_url, is_up, status_msg, ping_ms, now_str, lang)
         else:
             return {"success": False, "message": f"Unsupported notification type: {ntype}"}
 
@@ -314,3 +318,55 @@ class NotifierService:
             return {"success": True, "message": "Email sent successfully"}
         except Exception as e:
             return {"success": False, "message": f"SMTP Error: {str(e)}"}
+
+    @staticmethod
+    async def _send_mqtt(config: dict, title: str, name: str, url: Optional[str], is_up: bool, msg: str, ping: Optional[float], time_str: str, lang: str = DEFAULT_LANGUAGE):
+        host = config.get("host") or config.get("hostname")
+        port = int(config.get("port", 1883) or 1883)
+        topic = config.get("topic")
+        if not host or not topic:
+            return {"success": False, "message": "MQTT broker host and topic required"}
+
+        username = config.get("username")
+        password = config.get("password")
+        qos = int(config.get("qos", 0) or 0)
+        qos = max(0, min(2, qos))
+        client_id = config.get("client_id") or "uptime-aurora"
+        use_tls = bool(config.get("tls", False))
+
+        payload = {
+            "type": "alert",
+            "event": "test" if msg and "[TEST]" in msg or "[PRUEBA]" in msg else ("up" if is_up else "down"),
+            "title": title,
+            "monitor": {
+                "name": name,
+                "url": url,
+            },
+            "status": "up" if is_up else "down",
+            "is_up": is_up,
+            "message": msg,
+            "ping_ms": ping,
+            "timestamp": time_str,
+            "source": "uptime-aurora"
+        }
+
+        tls_context = None
+        if use_tls:
+            try:
+                tls_context = ssl_module.create_default_context()
+            except Exception as e:
+                return {"success": False, "message": f"MQTT TLS setup error: {str(e)}"}
+
+        try:
+            async with aiomqtt.Client(
+                hostname=host,
+                port=port,
+                username=username or None,
+                password=password or None,
+                identifier=client_id,
+                tls_context=tls_context,
+            ) as client:
+                await client.publish(topic, payload=json.dumps(payload), qos=qos)
+            return {"success": True, "message": f"MQTT message published to {topic}"}
+        except Exception as e:
+            return {"success": False, "message": f"MQTT Error: {str(e)}"}

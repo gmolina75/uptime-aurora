@@ -33,3 +33,27 @@ async def test_telegram_send_alert_structure():
     res = await NotifierService.test_notification(notif)
     assert "success" in res
     assert "message" in res
+
+@pytest.mark.asyncio
+async def test_mqtt_missing_config():
+    notif = Notification(
+        name="MQTT Missing",
+        type=NotificationType.MQTT,
+        config='{"host": "broker.example.com"}',
+        active=True
+    )
+    res = await NotifierService.test_notification(notif)
+    assert res["success"] is False
+    assert "topic" in res["message"]
+
+@pytest.mark.asyncio
+async def test_mqtt_connection_error_handled():
+    notif = Notification(
+        name="MQTT Test",
+        type=NotificationType.MQTT,
+        config='{"host": "127.0.0.1", "port": 59998, "topic": "ua/test", "qos": 0}',
+        active=True
+    )
+    res = await NotifierService.test_notification(notif)
+    assert res["success"] is False
+    assert "MQTT" in res["message"]
