@@ -34,34 +34,11 @@ jobs:
           Write-Output "Deployed commit: $(git rev-parse --short HEAD)"
           git log -1 --oneline
 
-      - name: Generate production .env on first deploy
+      - name: Ensure production .env on server
         shell: powershell
         run: |
           Set-Location $env:PROJECT_DIR
-          if (-not (Test-Path '.env')) {
-            $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-            $bytes = New-Object byte[] 32
-            $rng.GetBytes($bytes)
-            $secret = ([System.BitConverter]::ToString($bytes) -replace '-', '')
-            $lines = @(
-              'HOST=0.0.0.0',
-              'PORT=' + $env:PORT,
-              'DATA_DIR=./data',
-              '',
-              '# === Seguridad (produccion) ===',
-              'SECRET_KEY=' + $secret,
-              'UPTIME_ENV=production',
-              '',
-              '# CORS: anade tu dominio real en produccion, p.ej:',
-              '# CORS_ORIGINS=https://status.tudominio.com',
-              'CORS_ORIGINS=http://localhost:' + $env:PORT + ',http://127.0.0.1:' + $env:PORT
-            )
-            Set-Content -Path '.env' -Value $lines -Encoding UTF8
-            Write-Output "Creado .env de produccion con SECRET_KEY aleatoria (lista)."
-            Write-Output "IMPORTANTE: guardalo en un lugar seguro (gestor de claves) porque es necesario para validar sesiones."
-          } else {
-            Write-Output ".env ya existe en el servidor (conservado)."
-          }
+          & '.\tools\create-production-env.ps1'
 
       - name: Install dependencies
         shell: powershell
