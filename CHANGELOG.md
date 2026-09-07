@@ -9,6 +9,18 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.6.0] - 2026-09-07
+
+### Añadido
+
+- Configuración de **zona horaria por usuario** (`users.timezone`): cada cuenta
+  puede elegir su zona horaria (IANA, ej. `America/Guayaquil`) desde
+  **Ajustes → Zona horaria**.
+- Todas las fechas y horas del dashboard (gráfico de tiempo de respuesta, barras
+  de heartbeat, hora del último check, reloj superior, mantenimientos, log de
+  auditoría) se muestran ahora en la zona horaria del usuario que inició sesión.
+- Endpoint `POST /api/auth/timezone` para guardar la zona horaria del usuario.
+
 ## [2.5.1] - 2026-09-07
 
 ### Corregido

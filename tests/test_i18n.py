@@ -61,6 +61,21 @@ async def test_user_language_roundtrip(admin_headers):
 
 
 @pytest.mark.asyncio
+async def test_user_timezone_roundtrip(admin_headers):
+    await init_db()
+    headers = admin_headers
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        res = await client.post("/api/auth/timezone", json={"timezone": "America/Guayaquil"}, headers=headers)
+        assert res.status_code == 200
+        assert res.json()["timezone"] == "America/Guayaquil"
+
+        bad = await client.post("/api/auth/timezone", json={"timezone": "Not/AZone"}, headers=headers)
+        assert bad.status_code == 400
+
+
+@pytest.mark.asyncio
 async def test_public_status_page_exposes_language(admin_headers):
     await init_db()
     headers = admin_headers

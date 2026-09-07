@@ -11,4 +11,5 @@ class User(Base):
     is_active = Column(Boolean, default=True)
     is_admin = Column(Boolean, default=False)
     language = Column(String(10), default="es")  # es | en
+    timezone = Column(String(50), default="UTC")  # IANA timezone, e.g. America/Guayaquil
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

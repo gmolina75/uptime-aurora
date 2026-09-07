@@ -22,6 +22,7 @@ class UserResponse(BaseModel):
     is_active: bool
     is_admin: bool
     language: str = "es"
+    timezone: str = "UTC"
     created_at: Optional[datetime] = None
 
 class TokenResponse(BaseModel):
@@ -32,6 +33,9 @@ class TokenResponse(BaseModel):
 
 class LanguageUpdate(BaseModel):
     language: str = Field(..., min_length=2, max_length=2)
+
+class TimezoneUpdate(BaseModel):
+    timezone: str = Field(..., min_length=1, max_length=64)
 
 class PasswordChange(BaseModel):
     current_password: str = Field(..., min_length=6, max_length=100)

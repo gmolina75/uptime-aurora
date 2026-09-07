@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.database import get_db
 from app.models.user import User
-from app.schemas.auth import SetupCheckResponse, UserCreate, UserLogin, UserResponse, TokenResponse, LanguageUpdate, PasswordChange
+from app.schemas.auth import SetupCheckResponse, UserCreate, UserLogin, UserResponse, TokenResponse, LanguageUpdate, TimezoneUpdate, PasswordChange
 from app.core.security import verify_password, get_password_hash, create_access_token
 from app.core.dependencies import get_current_user
 from app.core.rate_limiter import login_rate_limiter, setup_rate_limiter
@@ -141,6 +142,26 @@ async def update_language(
             detail="Supported languages: es, en"
         )
     current_user.language = lang
+    await db.commit()
+    await db.refresh(current_user)
+    return current_user
+
+@router.post("/timezone", response_model=UserResponse)
+async def update_timezone(
+    payload: TimezoneUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Set the UI timezone for the current user (IANA name, e.g. America/Guayaquil)."""
+    tz = payload.timezone.strip()
+    try:
+        ZoneInfo(tz)
+    except ZoneInfoNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unknown IANA timezone"
+        )
+    current_user.timezone = tz
     await db.commit()
     await db.refresh(current_user)
     return current_user

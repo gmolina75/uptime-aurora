@@ -41,6 +41,13 @@ async def init_db():
         await _migrate_monitors_schedule(conn)
         await _migrate_monitors_v2(conn)
         await _migrate_monitors_ndm(conn)
+        await _migrate_users_timezone(conn)
+
+
+async def _migrate_users_timezone(conn):
+    columns = [row[1] for row in (await conn.execute(sqlalchemy_text("PRAGMA table_info(users)"))).fetchall()]
+    if columns and "timezone" not in columns:
+        await conn.execute(sqlalchemy_text("ALTER TABLE users ADD COLUMN timezone VARCHAR(50) DEFAULT 'UTC'"))
 
 
 async def _migrate_users_language(conn):

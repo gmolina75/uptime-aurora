@@ -18,6 +18,7 @@ const state = {
   chartInstance: null,
   theme: localStorage.getItem("uptime_aurora_theme") || "dark",
   lang: localStorage.getItem("uptime_aurora_lang") || "es",
+  timezone: null,
   appVersion: null
 };
 
@@ -217,6 +218,8 @@ const I18N_ES = {
   "Response: ": "Respuesta: ",
   "Language": "Idioma",
   "Language:": "Idioma:",
+  "Timezone": "Zona horaria",
+  "Timezone:": "Zona horaria:",
   "Global Language": "Idioma global",
   "Used by public status pages and scheduler notifications.": "Se usa en las páginas de estado públicas y en las notificaciones del scheduler.",
   "Global language updated": "Idioma global actualizado",
@@ -543,11 +546,30 @@ function getHeartbeatClass(status) {
 }
 
 // --- Time Helpers ---
-function formatTimeShort(dt) {
-  if (!dt) return "—";
+function getUserTimezone() {
+  if (state.timezone) return state.timezone;
+  if (state.user && state.user.timezone) return state.user.timezone;
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch (e) {
+    return "UTC";
+  }
+}
+
+function formatInTz(dt, formatOpts) {
   const d = new Date(dt);
   if (isNaN(d.getTime())) return "—";
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const opts = Object.assign({ timeZone: getUserTimezone() }, formatOpts);
+  try {
+    return new Intl.DateTimeFormat([], opts).format(d);
+  } catch (e) {
+    return new Intl.DateTimeFormat([], Object.assign({ timeZone: "UTC" }, formatOpts)).format(d);
+  }
+}
+
+function formatTimeShort(dt) {
+  if (!dt) return "—";
+  return formatInTz(dt, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
 function formatTimeAgo(dt) {
@@ -571,7 +593,7 @@ function startTopClock() {
   const el = document.getElementById("top-clock");
   if (!el) return;
   const update = () => {
-    el.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    el.textContent = formatInTz(new Date(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   };
   update();
   if (clockTimer) clearInterval(clockTimer);
@@ -831,6 +853,7 @@ async function handleLogin(e) {
     state.user = data.user;
     state.appVersion = data.app_version || null;
     state.lang = data.user.language === "en" ? "en" : "es";
+    state.timezone = data.user.timezone || null;
     localStorage.setItem("uptime_aurora_token", data.access_token);
     localStorage.setItem("uptime_aurora_lang", state.lang);
     showToast(`${t('Welcome back')}, ${data.user.username}!`, "success");
@@ -857,6 +880,7 @@ async function handleSetup(e) {
     state.user = data.user;
     state.appVersion = data.app_version || null;
     state.lang = data.user.language === "en" ? "en" : "es";
+    state.timezone = data.user.timezone || null;
     localStorage.setItem("uptime_aurora_token", data.access_token);
     localStorage.setItem("uptime_aurora_lang", state.lang);
     showToast("Admin account created successfully!", "success");
@@ -1176,7 +1200,7 @@ function renderInteractiveHeartbeats(hbs) {
 
   return hbs.map(hb => {
     const hbClass = getHeartbeatClass(hb.status);
-    const dateStr = hb.timestamp ? new Date(hb.timestamp).toLocaleTimeString() : "";
+    const dateStr = hb.timestamp ? formatTimeShort(hb.timestamp) : "";
     const tooltipText = `${dateStr} | ${hb.ping ? Math.round(hb.ping) + 'ms' : '0ms'} | ${escapeHtml(hb.msg || (hb.status === 1 ? 'OK' : 'Failed'))}`;
 
     return `
@@ -1205,7 +1229,7 @@ function renderChart(heartbeats) {
     .filter(h => h.status !== 3)
     .slice()
     .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
-  const labels = validHbs.map(h => new Date(h.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+  const labels = validHbs.map(h => formatTimeShort(h.timestamp));
   const data = validHbs.map(h => (h.status === 0 ? null : (h.ping && h.ping > 0 ? h.ping : null)));
 
   const ctx = canvas.getContext("2d");
@@ -2591,6 +2615,12 @@ async function openSettingsModal() {
             </select>
           </div>
           <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-400">${t("Timezone")}</span>
+            <select id="settings-tz-select" onchange="setTimezone(this.value)" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-lg border border-gray-700 cursor-pointer" title="${t('Used to display all dates and times in the dashboard')}">
+              ${renderTimezoneOptions()}
+            </select>
+          </div>
+          <div class="flex items-center justify-between">
             <span class="text-xs text-gray-400">Global Language</span>
             <select id="settings-global-lang-select" onchange="setGlobalLanguage(this.value)" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-lg border border-gray-700 cursor-pointer">
               <option value="es" ${(data.custom_settings?.language || 'es') === 'es' ? 'selected' : ''}>Español</option>
@@ -2707,6 +2737,71 @@ async function setGlobalLanguage(langVal) {
   }
 }
 
+const TIMEZONES = [
+  "UTC",
+  "America/Guayaquil",
+  "America/Bogota",
+  "America/Lima",
+  "America/Mexico_City",
+  "America/New_York",
+  "America/Los_Angeles",
+  "America/Chicago",
+  "America/Denver",
+  "America/Phoenix",
+  "America/Argentina/Buenos_Aires",
+  "America/Santiago",
+  "America/Caracas",
+  "America/Panama",
+  "America/Havana",
+  "America/La_Paz",
+  "America/Asuncion",
+  "America/Montevideo",
+  "America/Sao_Paulo",
+  "America/Toronto",
+  "Europe/Madrid",
+  "Europe/London",
+  "Europe/Paris",
+  "Europe/Berlin",
+  "Europe/Rome",
+  "Europe/Lisbon",
+  "Africa/Cairo",
+  "Africa/Lagos",
+  "Africa/Johannesburg",
+  "Asia/Dubai",
+  "Asia/Kolkata",
+  "Asia/Shanghai",
+  "Asia/Singapore",
+  "Asia/Tokyo",
+  "Asia/Seoul",
+  "Australia/Sydney",
+  "Pacific/Auckland"
+];
+
+function renderTimezoneOptions() {
+  const current = state.user && state.user.timezone ? state.user.timezone : getUserTimezone();
+  const zones = TIMEZONES.includes(current) ? TIMEZONES : [current, ...TIMEZONES];
+  return zones.map(tz => {
+    const label = tz === "UTC" ? "UTC" : tz.replace(/_/g, " ");
+    const sel = tz === current ? "selected" : "";
+    return `<option value="${tz}" ${sel}>${escapeHtml(label)}</option>`;
+  }).join("");
+}
+
+async function setTimezone(tzVal) {
+  if (!tzVal) return;
+  try {
+    const user = await apiCall("/api/auth/timezone", "POST", { timezone: tzVal });
+    state.user = user;
+    state.timezone = user.timezone;
+  } catch (err) {
+    showToast(err.message, "error");
+    return;
+  }
+  closeModal();
+  renderApp();
+  showToast("Timezone updated", "success");
+}
+
 async function changePassword(e) {
   e.preventDefault();
   const current = document.getElementById("cp-current").value;
@@ -2820,7 +2915,7 @@ async function toggleUserAdmin(id, is_admin) {
 async function openMaintenanceModal() {
   try {
     const [windows, monitors] = await Promise.all([apiCall("/api/maintenance"), apiCall("/api/monitors")]);
-    const fmt = (dt) => dt ? new Date(dt).toLocaleString([], { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    const fmt = (dt) => dt ? formatInTz(dt, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
     openModal(`
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-xl font-bold text-white">Maintenance Windows</h3>
@@ -2893,7 +2988,7 @@ async function deleteMaintenance(id) {
 async function openAuditLogModal() {
   try {
     const log = await apiCall("/api/audit/log?limit=200");
-    const fmt = (dt) => dt ? new Date(dt).toLocaleString() : '';
+    const fmt = (dt) => dt ? formatInTz(dt, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
     openModal(`
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-xl font-bold text-white">Audit Log</h3>
@@ -3000,6 +3095,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const me = await apiCall("/api/auth/me");
       state.user = me;
       state.lang = me.language === "en" ? "en" : "es";
+      state.timezone = me.timezone || null;
       try {
         const settings = await apiCall("/api/settings");
         state.appVersion = settings.app_version || null;
