@@ -11,6 +11,7 @@
 [![SQLite WAL](https://img.shields.io/badge/SQLite-WAL%20Async-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)](LICENSE)
+[![Version](https://img.shields.io/badge/Versión-2.5.0-cyan?style=for-the-badge)](CHANGELOG.md)
 
 <br/>
 
@@ -20,7 +21,8 @@
 [Tipos de Monitores](#-tipos-de-monitores-soportados) •
 [Notificaciones](#-canales-de-notificación) •
 [API REST & WebSockets](#-api-rest-y-websockets) •
-[Páginas de Estado](#-páginas-de-estado-públicas)
+[Páginas de Estado](#-páginas-de-estado-públicas) •
+[Changelog](CHANGELOG.md)
 
 </div>
 
@@ -50,8 +52,9 @@
 15. [Suite de Pruebas Automatizadas](#-suite-de-pruebas)
 16. [Estructura del Proyecto](#-estructura-del-proyecto)
 17. [Documentación Técnica Detallada](#-documentación-técnica-detallada)
-18. [Licencia](#-licencia)
-19. [Aviso Legal y Descargo de Responsabilidad](#-aviso-legal-y-descargo-de-responsabilidad)
+18. [Changelog](CHANGELOG.md)
+19. [Licencia](#-licencia)
+20. [Aviso Legal y Descargo de Responsabilidad](#-aviso-legal-y-descargo-de-responsabilidad)
 
 ---
 

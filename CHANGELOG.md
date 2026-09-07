@@ -1,0 +1,132 @@
+# Changelog
+
+Todos los cambios notables de **Uptime Aurora** se documentan en este archivo.
+
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
+proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
+
+## [Unreleased]
+
+- (vacío — trabajo en curso)
+
+## [2.5.0] - 2026-09-07
+
+### Añadido
+
+- Reloj en vivo con la hora actual en la barra superior del dashboard.
+- Hora del último check del monitor seleccionado en la barra superior (con
+  tiempo relativo, e.g. "última verificación 10:23:45 (2m atrás)").
+- Hora del último check en cada tarjeta de la lista lateral de monitores.
+- Generación automática de `.env` de producción con `SECRET_KEY` aleatoria en
+  el primer deploy (workflow `deploy.yml`).
+- Detección y reparación automática de un `.env` corrupto en el servidor
+  (`tools/create-production-env.ps1`).
+- Workflow de diagnóstico del servidor (`diagnose.yml`, activado manualmente).
+
+### Corregido
+
+- Deploy: el `.env` generado inline en el workflow se escribía corrupto
+  (líneas partidas) y rompía el arranque con `ValueError: invalid literal for
+  int()`; ahora la generación vive en un script dedicado.
+
+## [2.4.0] - 2026-09-06
+
+### Añadido
+
+- Alertas de fallo **N-of-M**: un monitor pasa a DOWN cuando fallan N de las
+  últimas M comprobaciones (`ndm_enabled`, `ndm_threshold`, `ndm_window`).
+- Detalle de certificado SSL desde el dashboard (GET `/api/monitors/{id}/ssl`
+  + botón "View Certificate").
+- Canal de notificación **MQTT** (broker configurable, autenticación, QoS,
+  TLS) publicando alertas JSON.
+- Rate-limit del endpoint público de push y cabeceras de seguridad endurecidas
+  (CSP, X-Frame-Options, HSTS).
+
+### Corregido
+
+- Envío de email: campos SMTP faltantes (modo TLS/SSL, múltiples destinatarios,
+  remitente, método de autenticación).
+- Proteger la marca "Uptime Aurora" de la traducción i18n por subcadenas.
+
+## [2.3.0]
+
+### Añadido
+
+- Rate limiting en login/setup y validación estricta de `SECRET_KEY` en
+  producción.
+- Tooltips de ayuda (es/en) en todos los campos del formulario de monitores.
+
+## [2.2.0]
+
+### Añadido
+
+- Canal de notificación **MQTT** (broker, auth, QoS, TLS).
+- Badges SSL con semáforo y fecha en las páginas de estado.
+
+## [2.1.0]
+
+### Añadido
+
+- Ver detalles del certificado SSL desde el dashboard (endpoint SSL + botón).
+
+## [2.0.6]
+
+### Mantenimiento
+
+- Bump de versión y correcciones menores tras el ciclo v2.0.
+
+## [2.0.0]
+
+### Añadido
+
+- Tags en monitores, umbral de latencia lenta (slow threshold).
+- Alerta SSL en dos niveles (crítico expirado / aviso por expirar).
+- Ventanas de mantenimiento y horarios por monitor.
+- Estadísticas p50/p95 y disponibilidad a 7 días.
+- Notificaciones por monitor y auditoría de acceso (audit log).
+- Gestión de usuarios (listar, crear, editar rol y estado) solo admin.
+- Cambio de contraseña en Ajustes.
+
+## [1.5.0]
+
+### Añadido
+
+- Gestión de usuarios: listar, crear, editar rol y estado (solo admin).
+
+## [1.4.0]
+
+### Añadido
+
+- Opción para cambiar la contraseña desde Ajustes.
+
+## [1.3.0]
+
+### Añadido
+
+- Soporte de puertos TCP/UDP y franja horaria de monitoreo por monitor.
+
+### Corregido
+
+- Panel de detalles siempre visible y protección de errores en stats y chart.
+
+## [1.2.0]
+
+### Corregido
+
+- Proteger handlers/ids al traducir para que la edición/eliminación de
+  monitores no se rompa.
+
+## [1.1.0]
+
+### Añadido
+
+- Idioma por usuario (es/en) en web y notificaciones.
+- Idioma global (es/en) configurable desde el panel de Ajustes.
+
+## [1.0.0]
+
+### Añadido
+
+- Monitorización de servicios de red en tiempo real con Telegram.
+- Workflows de CI + deploy automático con runner self-hosted.
+- Documentación inicial.
