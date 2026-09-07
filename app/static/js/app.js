@@ -220,6 +220,7 @@ const I18N_ES = {
   "Language:": "Idioma:",
   "Timezone": "Zona horaria",
   "Timezone:": "Zona horaria:",
+  "Save": "Guardar",
   "Global Language": "Idioma global",
   "Used by public status pages and scheduler notifications.": "Se usa en las páginas de estado públicas y en las notificaciones del scheduler.",
   "Global language updated": "Idioma global actualizado",
@@ -2616,9 +2617,12 @@ async function openSettingsModal() {
           </div>
           <div class="flex items-center justify-between">
             <span class="text-xs text-gray-400">${t("Timezone")}</span>
-            <select id="settings-tz-select" onchange="setTimezone(this.value)" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-lg border border-gray-700 cursor-pointer" title="${t('Used to display all dates and times in the dashboard')}">
-              ${renderTimezoneOptions()}
-            </select>
+            <div class="flex items-center gap-2">
+              <select id="settings-tz-select" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-lg border border-gray-700 cursor-pointer" title="${t('Used to display all dates and times in the dashboard')}">
+                ${renderTimezoneOptions()}
+              </select>
+              <button onclick="saveTimezoneSetting()" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg">${t('Save')}</button>
+            </div>
           </div>
           <div class="flex items-center justify-between">
             <span class="text-xs text-gray-400">Global Language</span>
@@ -2793,13 +2797,20 @@ async function setTimezone(tzVal) {
     const user = await apiCall("/api/auth/timezone", "POST", { timezone: tzVal });
     state.user = user;
     state.timezone = user.timezone;
+    renderApp();
+    showToast("Timezone updated", "success");
+    return user;
   } catch (err) {
     showToast(err.message, "error");
-    return;
+    return null;
   }
-  closeModal();
-  renderApp();
-  showToast("Timezone updated", "success");
+}
+
+async function saveTimezoneSetting() {
+  const sel = document.getElementById("settings-tz-select");
+  if (!sel || !sel.value) return;
+  await setTimezone(sel.value);
+  openSettingsModal();
 }
 
 async function changePassword(e) {

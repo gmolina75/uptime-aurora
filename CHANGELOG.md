@@ -9,6 +9,13 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.6.1] - 2026-09-07
+
+### Corregido
+
+- Selector de zona horaria en Ajustes: ya no guarda al cambiar la selección;
+  ahora se muestra un botón explícito **Guardar** para confirmar el cambio.
+
 ## [2.6.0] - 2026-09-07
 
 ### Añadido
