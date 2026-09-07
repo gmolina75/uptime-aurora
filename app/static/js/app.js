@@ -30,6 +30,9 @@ const I18N_ES = {
   "Live": "En vivo",
   "Connecting": "Conectando",
   "Connecting...": "Conectando...",
+  "Local time": "Hora local",
+  "Last check": "Última verificación:",
+  "ago": "atrás",
   "Add New Monitor": "Agregar Nuevo Monitor",
   "Status Pages": "Páginas de Estado",
   "Notifications": "Notificaciones",
@@ -452,6 +455,7 @@ function handleWsEvent(eventType, data) {
       if (monitor.recent_heartbeats.length > 50) monitor.recent_heartbeats.shift();
 
       renderMonitorList();
+      updateTopLastCheck();
 
       if (state.selectedMonitorId === monitor.id) {
         loadMonitorDetails(monitor.id, false);
@@ -473,6 +477,7 @@ async function loadMonitors() {
     const data = await apiCall("/api/monitors");
     state.monitors = data;
     renderMonitorList();
+    updateTopLastCheck();
     if (state.selectedMonitorId) {
       const exists = state.monitors.some(m => m.id === state.selectedMonitorId);
       if (exists) {
@@ -536,6 +541,64 @@ function getHeartbeatClass(status) {
   }
 }
 
+// --- Time Helpers ---
+function formatTimeShort(dt) {
+  if (!dt) return "—";
+  const d = new Date(dt);
+  if (isNaN(d.getTime())) return "—";
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+function formatTimeAgo(dt) {
+  if (!dt) return "—";
+  const d = new Date(dt);
+  if (isNaN(d.getTime())) return "—";
+  const sec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+  if (sec < 60) return `${sec}s`;
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min}m`;
+  const hrs = Math.floor(min / 60);
+  if (hrs < 24) return `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d`;
+}
+
+let clockTimer = null;
+let agoTimer = null;
+
+function startTopClock() {
+  const el = document.getElementById("top-clock");
+  if (!el) return;
+  const update = () => {
+    el.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  };
+  update();
+  if (clockTimer) clearInterval(clockTimer);
+  clockTimer = setInterval(update, 1000);
+
+  // Keep the relative "ago" values fresh across the top bar and sidebar
+  if (agoTimer) clearInterval(agoTimer);
+  agoTimer = setInterval(() => {
+    updateTopLastCheck();
+    const items = document.querySelectorAll("[data-ago-ts]");
+    items.forEach(el => {
+      const ts = el.getAttribute("data-ago-ts");
+      if (ts) el.textContent = `${formatTimeAgo(ts)} ${t("ago")}`;
+    });
+  }, 30000);
+}
+
+function updateTopLastCheck() {
+  const el = document.getElementById("top-last-check");
+  if (!el) return;
+  const mon = state.monitors.find(m => m.id === state.selectedMonitorId);
+  if (mon && mon.last_check_time) {
+    el.innerHTML = `${t("Last check")} <span class="text-cyan-300 font-medium">${formatTimeShort(mon.last_check_time)}</span> <span class="text-gray-500">(${formatTimeAgo(mon.last_check_time)} ${t("ago")})</span>`;
+  } else {
+    el.innerHTML = `${t("Last check")} —`;
+  }
+}
+
 // --- Render UI ---
 function renderApp() {
   const appContainer = document.getElementById("app");
@@ -573,6 +636,12 @@ function renderApp() {
         <div id="ws-status-badge" class="px-3 py-1 rounded-full bg-gray-800/80 border border-gray-700 flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-gray-500"></span>
           <span class="text-xs text-gray-400 font-medium">Connecting</span>
+        </div>
+
+        <!-- Live Clock -->
+        <div class="hidden md:flex flex-col items-end px-3 py-1 rounded-lg bg-gray-800/70 border border-gray-700" title="${t('Local time')}">
+          <span id="top-clock" class="text-sm font-mono font-semibold text-cyan-300 leading-tight">--:--:--</span>
+          <span id="top-last-check" class="text-[10px] text-gray-400 leading-tight whitespace-nowrap">${t("Last check")} —</span>
         </div>
 
         <!-- Action Buttons -->
@@ -653,6 +722,8 @@ function renderApp() {
   `);
 
   initWebSocket();
+  startTopClock();
+  updateTopLastCheck();
   loadMonitors();
 }
 
@@ -883,6 +954,14 @@ function renderMonitorList() {
           <span>${m.uptime_24h !== undefined ? `${m.uptime_24h}%` : '100%'}</span>
         </div>
 
+        <div class="flex items-center justify-between text-[10px] text-gray-500 mb-1.5">
+          <span class="flex items-center gap-1">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span class="font-mono">${formatTimeShort(m.last_check_time)}</span>
+          </span>
+          <span data-ago-ts="${m.last_check_time || ''}">${formatTimeAgo(m.last_check_time)} ${t("ago")}</span>
+        </div>
+
         <!-- Mini Heartbeat Bar -->
         <div class="heartbeat-bar-container">
           ${renderMiniHeartbeats(recentHbs)}
@@ -905,6 +984,7 @@ function renderMiniHeartbeats(hbs) {
 function selectMonitor(monitorId) {
   state.selectedMonitorId = monitorId;
   renderMonitorList();
+  updateTopLastCheck();
   loadMonitorDetails(monitorId);
 }
 
