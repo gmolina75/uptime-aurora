@@ -46,11 +46,12 @@
 11. [Copias de Seguridad (Backup & Restore)](#-copias-de-seguridad-backup--restore)
 12. [Variables de Entorno](#-variables-de-entorno)
 13. [Despliegue en Producción (Nginx + Systemd)](#-despliegue-en-producción)
-14. [Suite de Pruebas Automatizadas](#-suite-de-pruebas)
-15. [Estructura del Proyecto](#-estructura-del-proyecto)
-16. [Documentación Técnica Detallada](#-documentación-técnica-detallada)
-17. [Licencia](#-licencia)
-18. [Aviso Legal y Descargo de Responsabilidad](#-aviso-legal-y-descargo-de-responsabilidad)
+14. [CI/CD con GitHub Actions (Auto-Deploy)](#-cicd-con-github-actions-auto-deploy)
+15. [Suite de Pruebas Automatizadas](#-suite-de-pruebas)
+16. [Estructura del Proyecto](#-estructura-del-proyecto)
+17. [Documentación Técnica Detallada](#-documentación-técnica-detallada)
+18. [Licencia](#-licencia)
+19. [Aviso Legal y Descargo de Responsabilidad](#-aviso-legal-y-descargo-de-responsabilidad)
 
 ---
 
@@ -420,6 +421,82 @@ Activar e iniciar el servicio:
 sudo systemctl daemon-reload
 sudo systemctl enable --now uptime-aurora
 ```
+
+---
+
+## 🤖 CI/CD con GitHub Actions (Auto-Deploy)
+
+El repositorio incluye dos pipelines de **GitHub Actions** listos para usar. Cuando publicas cambios en `main`, se ejecutan de forma automática: primero la **CI** (tests), y al mismo tiempo el **deploy** a tu servidor de producción.
+
+### Pipeline 1 — CI (`ci.yml`)
+
+- **Se ejecuta** en cada `push` a `main` y en cada pull request.
+- **Funciona en la nube de GitHub** (no necesita configuración previa).
+- Instala dependencias y ejecuta los tests en **Python 3.11 y 3.12** (`python -m pytest -q`).
+
+### Pipeline 2 — Deploy (`deploy.yml`)
+
+- **Se ejecuta** en cada `push` a `main`, o manualmente con el botón **Run workflow** en GitHub.
+- **Corre en un runner self-hosted** de tu servidor Windows (etiquetas `self-hosted`, `prod`).
+- Pasos automatizados:
+  1. Sincroniza el código con `origin/main` (clona la primera vez, luego `fetch + reset --hard`).
+  2. Genera un **`.env` de producción con `SECRET_KEY` aleatoria** la primera vez (si ya existe, lo conserva).
+  3. Instala dependencias con `pip install -r requirements.txt`.
+  4. Reinicia el servidor con `restart-server.ps1` y comprueba el **health check** (`/api/health`).
+
+### Configurar tu servidor Windows (una sola vez)
+
+El runner se instala **en el servidor de producción**, no en tu máquina de desarrollo. Desde la consola del servidor (como Administrador):
+
+```powershell
+# 1) Genera el token de registro (expira en 1 hora) desde TU máquina de desarrollo:
+gh api -X POST repos/gmolina75/uptime-aurora/actions/runners/registration-token --jq .token
+
+# 2) En el SERVIDOR, ejecuta el script de instalación automática:
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\uptime-aurora\tools\remote-runner-setup.ps1 -Token "<TOKEN>"
+```
+
+O manualmente:
+
+```powershell
+# a) Descargar el runner (sustituye <VERSION> por la última de
+#    https://github.com/actions/runner/releases, p.ej. 2.323.0)
+cd C:\
+Invoke-WebRequest -Uri "https://github.com/actions/runner/releases/download/v<VERSION>/actions-runner-win-x64-<VERSION>.zip" -OutFile runner.zip
+Expand-Archive -Path runner.zip -DestinationPath C:\actions-runner -Force
+
+# b) Registrar el runner (genera el TOKEN en GitHub: Settings → Actions → Runners → New)
+cd C:\actions-runner
+.\config.cmd --url https://github.com/gmolina75/uptime-aurora --token <TOKEN> --name <NombreServidor> --labels self-hosted,prod --work _work
+
+# c) Arrancarlo en la sesión actual (verificación rápida)
+.\run.cmd
+#    ...o instalarlo como servicio Windows para que arranque solo:
+.\svc.cmd install --service-name "GitHub Action Runner (Uptime Aurora)"
+```
+
+> ⚠️ **Importante**: el runner debe quedar **`Online`** y con las etiquetas `self-hosted` y `prod`, o el job de deploy no encontrará dónde ejecutarse.
+
+### Variables del repositorio (GitHub → Settings → Secrets and variables → Actions)
+
+El workflow usa **Variables** (no secrets) con estos valores por defecto; créalas solo si quieres personalizarlas:
+
+| Variable | Default | Descripción |
+|---|---|---|
+| `PROJECT_DIR` | `C:\uptime-aurora` | Carpeta del código en el servidor |
+| `PYTHON` | `python` | Comando de Python en el servidor |
+| `PORT` | `3001` | Puerto de la aplicación |
+
+### Secrets del repositorio
+
+No hace falta crear ningún secret: el workflow usa el `GITHUB_TOKEN` automático que GitHub inyecta en cada job para clonar el repositorio privado.
+
+### Scripts de utilidad en `tools/`
+
+| Script | Uso |
+|---|---|
+| `tools/remote-runner-setup.ps1` | Instala y registra el self-hosted runner en el servidor automáticamente (descarga la última versión, configura etiquetas `prod,self-hosted`, añade autostart en el arranque de sesión) |
+| `tools/create-production-env.ps1` | Genera un `.env` de producción con `SECRET_KEY` aleatoria segura en `C:\uptime-aurora\.env` |
 
 ---
 

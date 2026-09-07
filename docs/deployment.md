@@ -98,6 +98,60 @@ sudo systemctl daemon-reload && sudo systemctl enable --now uptime-aurora
 - La BD se puede copiar con el servicio detenido o con `sqlite3 .backup`
   (WAL es seguro en frío).
 
+## CI/CD con GitHub Actions (deploy a servidor Windows)
+
+El repositorio incluye dos workflows:
+
+1. **`ci.yml`** — tests en Python 3.11/3.12 (cloud runner), en cada push a `main` y PR.
+2. **`deploy.yml`** — auto-deploy a un **runner self-hosted** de Windows (labels
+   `self-hosted, prod`) en cada push a `main` o manual con **Run workflow**.
+
+El deploy hace: `git fetch + reset --hard origin/main`, genera `.env` de
+producción con `SECRET_KEY` aleatoria (solo la primera vez), instala deps y
+reinicia el server con `restart-server.ps1` verificando `/api/health`.
+
+### Instalar el runner (una vez, en el servidor)
+
+Vía script automático (descarga la última versión y configura todo):
+
+```powershell
+# 1) Desde la máquina de desarrollo, genera el token de registro (expira en 1 h):
+gh api -X POST repos/gmolina75/uptime-aurora/actions/runners/registration-token --jq .token
+
+# 2) En el SERVIDOR, ejecuta:
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\uptime-aurora\tools\remote-runner-setup.ps1 -Token "<TOKEN>"
+```
+
+O manual:
+
+```powershell
+cd C:\
+Invoke-WebRequest -Uri "https://github.com/actions/runner/releases/download/v<VERSION>/actions-runner-win-x64-<VERSION>.zip" -OutFile runner.zip
+Expand-Archive runner.zip C:\actions-runner -Force
+cd C:\actions-runner
+.\config.cmd --url https://github.com/gmolina75/uptime-aurora --token <TOKEN> --name <ServerName> --labels self-hosted,prod
+.\run.cmd   # o: .\svc.cmd install  para servicio Windows
+```
+
+El `<TOKEN>` se genera en GitHub → Settings → Actions → Runners → New
+self-hosted runner (validez ~1 h). `tools/create-production-env.ps1` genera un
+`.env` de producción con `SECRET_KEY` aleatoria si prefieres crearlo aparte.
+
+### Variables del repositorio (opcionales)
+
+`PROJECT_DIR` (default `C:\uptime-aurora`), `PYTHON` (default `python`),
+`PORT` (default `3001`). Se definen en GitHub → Settings → Secrets and
+variables → Actions → Variables. No se requieren secrets adicionales
+(GitHub inyecta `GITHUB_TOKEN` automáticamente).
+
+### Notas
+
+- `data/`, `.env` y `*.db` están en `.gitignore`: el `reset --hard` del deploy
+  **no** borra tu base de datos ni la configuración del servidor.
+- Tras el primer deploy se crea `C:\uptime-aurora\.env` con una `SECRET_KEY`
+  aleatoria. Guárdala en un gestor de contraseñas; si la pierdes, invalidarías
+  los tokens JWT de los usuarios.
+
 ## Escala
 
 - Los checks son asíncronos: un solo proceso sondea cientos de objetivos.
