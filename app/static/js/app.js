@@ -96,6 +96,7 @@ const I18N_ES = {
   "Total Checks: ": "Total de verificaciones: ",
   "Response Time History (ms)": "Historial de tiempo de respuesta (ms)",
   "Response Time (ms)": "Tiempo de respuesta (ms)",
+  "Service is DOWN": "Servicio CAÍDO",
   "Response: ": "Respuesta: ",
   "Running check...": "Ejecutando verificación...",
   "Check finished: ": "Verificación finalizada: ",
@@ -1200,9 +1201,12 @@ function renderChart(heartbeats) {
     state.chartInstance.destroy();
   }
 
-  const validHbs = (heartbeats || []).filter(h => h.status !== 3);
+  const validHbs = (heartbeats || [])
+    .filter(h => h.status !== 3)
+    .slice()
+    .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
   const labels = validHbs.map(h => new Date(h.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-  const data = validHbs.map(h => (h.status === 0 ? 0 : (h.ping || 0)));
+  const data = validHbs.map(h => (h.status === 0 ? null : (h.ping && h.ping > 0 ? h.ping : null)));
 
   const ctx = canvas.getContext("2d");
   const gradient = ctx.createLinearGradient(0, 0, 0, 260);
@@ -1227,6 +1231,7 @@ function renderChart(heartbeats) {
         fill: true,
         backgroundColor: gradient,
         tension: 0.3,
+        spanGaps: false,
         pointRadius: 2,
         pointHoverRadius: 5,
         pointBackgroundColor: "#10b981"
@@ -1246,7 +1251,7 @@ function renderChart(heartbeats) {
           padding: 10,
           displayColors: false,
           callbacks: {
-            label: (context) => `${t("Response: ")}${context.parsed.y} ms`
+            label: (context) => context.parsed.y === null ? `${t("Service is DOWN")}` : `${t("Response: ")}${context.parsed.y} ms`
           }
         }
       },

@@ -9,6 +9,14 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.5.1] - 2026-09-07
+
+### Corregido
+
+- Gráfico "Response Time History (ms)": los puntos ahora se ordenan
+  cronológicamente y los checks caídos (DOWN) se muestran como huecos en vez de
+  dibujarse en `0 ms`, evitando que la línea parezca desordenada.
+
 ## [2.5.0] - 2026-09-07
 
 ### Añadido
