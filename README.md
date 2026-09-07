@@ -11,7 +11,7 @@
 [![SQLite WAL](https://img.shields.io/badge/SQLite-WAL%20Async-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/Versión-2.6.1-cyan?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Versión-2.6.2-cyan?style=for-the-badge)](CHANGELOG.md)
 
 <br/>
 

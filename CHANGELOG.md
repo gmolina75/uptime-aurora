@@ -9,6 +9,14 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.6.2] - 2026-09-07
+
+### Corregido
+
+- Guardar la zona horaria fallaba en Windows con "Unknown IANA timezone":
+  se añadió el paquete `tzdata` a los requirements para que `zoneinfo` pueda
+  resolver las zonas IANA en el servidor.
+
 ## [2.6.1] - 2026-09-07
 
 ### Corregido
