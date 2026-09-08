@@ -60,6 +60,15 @@ class Monitor(Base):
     schedule_start = Column(Integer, default=0)   # hour 0-23
     schedule_end = Column(Integer, default=23)    # hour 0-23
     schedule_days = Column(String(30), default="1,2,3,4,5,6,7")  # 1=Mon..7=Sun
+
+    # Data retention: optional per-monitor override (days) of the global
+    # heartbeat retention window. NULL / empty = use global setting.
+    retention_days = Column(Integer, nullable=True)
+
+    # Network map / geolocation
+    region = Column(String(50), nullable=True, default="")  # friendly region label
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
     
     # Track runtime state
     current_retry = Column(Integer, default=0)

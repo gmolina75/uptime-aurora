@@ -9,6 +9,30 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.7.0] - 2026-09-08
+
+### Añadido
+
+- **PostgreSQL opcional**: la aplicación puede usar PostgreSQL sin dejar de
+  soportar SQLite. Se activa definiendo `DATABASE_URL` en el entorno
+  (se aceptan URLs `postgres://` o `postgresql://`, que se convierten
+  automáticamente al driver asyncpg). El motor de base de datos y las
+  migraciones ahora son compatibles con ambos dialectos. Nuevo driver
+  `asyncpg` en requirements.
+- **Retención de heartbeats configurable**: nuevo ajuste global
+  `heartbeat_retention_days` (configurable desde **Ajustes → Data Retention**
+  o mediante la variable de entorno `HEARTBEAT_RETENTION_DAYS`, por defecto
+  30 días). Cada monitor puede sobrescribirlo con su propio campo
+  `retention_days`. Una tarea programada en el scheduler purga diariamente los
+  heartbeats que superan la ventana de retención.
+- **Mapa de red / geolocalización**: los monitores pueden incluir región,
+  latitud y longitud (campos nuevos en el formulario del monitor; la región
+  también se muestra en las tarjetas del listado). La nueva vista **Network
+  Map** (Leaflet) muestra todos los monitores con coordenadas en un mapa
+  interactivo, coloreados según su estado actual.
+- Los campos de retención y geolocalización se incluyen en el export/import de
+  backups JSON y en `GET /api/settings` (bloque `defaults`).
+
 ## [2.6.2] - 2026-09-07
 
 ### Corregido

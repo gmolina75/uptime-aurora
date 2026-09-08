@@ -9,6 +9,7 @@ from app.models.monitor import Monitor, MonitorStatus, MonitorType
 from app.models.heartbeat import Heartbeat
 from app.models.notification import Notification, MonitorNotification
 from app.models.maintenance import Maintenance
+from app.models.setting import Setting
 from app.services.checker import CheckerService
 from app.services.notifier import NotifierService
 from app.i18n import get_default_language, tr
@@ -35,6 +36,7 @@ class MonitorScheduler:
         self._tasks: Dict[int, asyncio.Task] = {}
         self._notif_tasks: set = set()
         self._running = False
+        self._purge_task: Optional[asyncio.Task] = None
         self._slow_state: Dict[int, bool] = {}  # monitor_id -> currently slow?
         self._ssl_warned: set = set()  # monitor_ids that already warned about SSL
         self._ssl_critical: set = set()  # monitor_ids already alerted about expired SSL
@@ -51,6 +53,9 @@ class MonitorScheduler:
             for m in monitors:
                 self._schedule_monitor(m.id, m.interval)
 
+        # Start the periodic retention purge task
+        self._purge_task = asyncio.create_task(self._purge_loop())
+
     async def stop(self):
         """Stop all background monitor tasks gracefully."""
         self._running = False
@@ -61,6 +66,9 @@ class MonitorScheduler:
         for task in list(self._notif_tasks):
             task.cancel()
         self._notif_tasks.clear()
+        if self._purge_task:
+            self._purge_task.cancel()
+            self._purge_task = None
 
     def _schedule_monitor(self, monitor_id: int, interval_seconds: int = 60):
         """Schedule or restart a monitor loop."""
@@ -80,6 +88,64 @@ class MonitorScheduler:
         self._slow_state.pop(monitor_id, None)
         self._ssl_warned.discard(monitor_id)
         self._ssl_critical.discard(monitor_id)
+
+    async def _get_global_retention_days(self, session) -> int:
+        """Read the global heartbeat retention (days) from the settings table."""
+        setting = await session.get(Setting, "heartbeat_retention_days")
+        if setting and setting.value:
+            try:
+                return max(1, int(setting.value))
+            except (ValueError, TypeError):
+                pass
+        return settings.heartbeat_retention_days
+
+    async def _purge_old_heartbeats(self):
+        """Delete heartbeats older than the configured retention window.
+
+        Global retention comes from the settings table (days); each monitor can
+        override it with its own ``retention_days`` column. Purges per-monitor so
+        overrides are respected.
+        """
+        try:
+            async with AsyncSessionLocal() as session:
+                global_days = await self._get_global_retention_days(session)
+                mons = (await session.execute(select(Monitor.id, Monitor.retention_days))).all()
+                now = datetime.now(timezone.utc)
+                purged = 0
+
+                async def _purge(monitor_id, days):
+                    nonlocal purged
+                    cutoff = now - timedelta(days=days)
+                    res = await session.execute(
+                        delete(Heartbeat).where(
+                            Heartbeat.monitor_id == monitor_id,
+                            Heartbeat.timestamp < cutoff,
+                        )
+                    )
+                    purged += res.rowcount or 0
+
+                for mon_id, override in mons:
+                    days = override if override and override > 0 else global_days
+                    await _purge(mon_id, days)
+
+                await session.commit()
+                if purged:
+                    logger.info(f"Retention purge: removed {purged} old heartbeat(s)")
+        except Exception as e:
+            logger.error(f"Retention purge failed: {e}", exc_info=True)
+
+    async def _purge_loop(self):
+        """Background task that prunes heartbeats exceeding the retention window."""
+        # Purge shortly after startup (catches pre-existing old data), then daily.
+        while True:
+            try:
+                await asyncio.sleep(60)
+                await self._purge_old_heartbeats()
+                await asyncio.sleep(3600 * 24)
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                logger.error(f"Purge loop error: {e}", exc_info=True)
 
     def update_monitor(self, monitor_id: int, active: bool = True, interval: int = 60):
         """Update scheduling when monitor configuration or active status changes."""

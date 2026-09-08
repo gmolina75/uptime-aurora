@@ -36,6 +36,9 @@ const I18N_ES = {
   "ago": "atrás",
   "Add New Monitor": "Agregar Nuevo Monitor",
   "Status Pages": "Páginas de Estado",
+  "Network Map": "Mapa de Red",
+  "Network Map Title": "Mapa de Red — Estado Global",
+  "No monitors with coordinates.": "No hay monitores con coordenadas asignadas.",
   "Notifications": "Notificaciones",
   "Settings & Backup": "Ajustes y Respaldo",
   "Sign Out": "Cerrar sesión",
@@ -44,6 +47,8 @@ const I18N_ES = {
   "All": "Todos",
   "Up": "Activo",
   "Down": "Caído",
+  "Pending": "Pendiente",
+  "Status": "Estado",
   "Paused": "Pausado",
   "No monitors found.": "No se encontraron monitores.",
   "Sign in to manage your monitors": "Inicia sesión para gestionar tus monitores",
@@ -238,6 +243,14 @@ const I18N_ES = {
   "Start Hour (24h)": "Hora de inicio (24h)",
   "End Hour (24h)": "Hora de fin (24h)",
   "Active Days": "Días activos",
+  "Network Location & Data Retention": "Ubicación de red y retención de datos",
+  "Region / Location (shown on the Network Map)": "Región / ubicación (visible en el mapa de red)",
+  "Latitude": "Latitud",
+  "Longitude": "Longitud",
+  "Hour (24h)": "Hora (24h)",
+  "Heartbeat Retention (days)": "Retención de heartbeats (días)",
+  "Global Heartbeat Retention (days)": "Retención global de heartbeats (días)",
+  "No monitors with coordinates.": "No hay monitores con coordenadas asignadas.",
   "Notifications for ": "Notificaciones para ",
   "Close": "Cerrar",
   "Default channels are applied to all monitors automatically. Assign extra channels to this monitor only.": "Los canales predeterminados se aplican automáticamente a todos los monitores. Asigna canales adicionales solo a este monitor.",
@@ -679,6 +692,11 @@ function renderApp() {
           Status Pages
         </button>
 
+        <button onclick="openNetworkMapModal()" class="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm font-medium rounded-lg border border-gray-700 transition flex items-center gap-2" title="${t('Network Map')}">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+          Network Map
+        </button>
+
         <button onclick="openNotificationsModal()" class="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm font-medium rounded-lg border border-gray-700 transition flex items-center gap-2">
           <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
           Notifications
@@ -977,7 +995,10 @@ function renderMonitorList() {
 
         <div class="flex items-center justify-between text-[11px] text-gray-400 mb-2">
           <span class="uppercase tracking-wider font-semibold text-gray-500">${m.type}${m.tags ? ` <span class="text-cyan-400 normal-case">· ${escapeHtml(m.tags)}</span>` : ''}</span>
-          <span>${m.uptime_24h !== undefined ? `${m.uptime_24h}%` : '100%'}</span>
+          <span class="flex items-center gap-2">
+            ${m.region ? `<span class="text-[10px] text-emerald-400 font-medium flex items-center gap-1 normal-case"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>${escapeHtml(m.region)}</span>` : ''}
+            <span>${m.uptime_24h !== undefined ? `${m.uptime_24h}%` : '100%'}</span>
+          </span>
         </div>
 
         <div class="flex items-center justify-between text-[10px] text-gray-500 mb-1.5">
@@ -1767,6 +1788,33 @@ function openMonitorFormModal(monitor) {
         </div>
       </details>
 
+      <!-- Network Location & Data Retention -->
+      <details class="bg-gray-900/80 border border-gray-800 rounded-lg p-3 text-sm">
+        <summary class="font-semibold text-gray-300 cursor-pointer">Network Location & Data Retention</summary>
+        <div class="space-y-3 pt-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Region / Location (shown on the Network Map)</label>
+            <input type="text" id="m-region" value="${escapeHtml(monitor?.region || '')}" placeholder="e.g. us-east-1, Quito-EC, Frankfurt" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" maxlength="50" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Latitude</label>
+              <input type="number" id="m-latitude" step="any" min="-90" max="90" value="${monitor?.latitude ?? ''}" placeholder="e.g. -0.1807" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Longitude</label>
+              <input type="number" id="m-longitude" step="any" min="-180" max="180" value="${monitor?.longitude ?? ''}" placeholder="e.g. -78.4678" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" />
+            </div>
+          </div>
+          <p class="text-[11px] text-gray-500">Leave coordinates empty to hide this monitor from the map. The region label is shown in tooltips.</p>
+          <div class="border-t border-gray-800 pt-3">
+            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Heartbeat Retention (days)</label>
+            <input type="number" id="m-retention-days" min="1" max="3650" value="${monitor?.retention_days ?? ''}" placeholder="Empty = use global setting" class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200" />
+            <p class="text-[11px] text-gray-500 mt-1">Override the global heartbeat retention for this monitor. Older heartbeats are purged daily.</p>
+          </div>
+        </div>
+      </details>
+
       <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-800">
         <button type="button" onclick="closeModal()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-medium rounded-lg">Cancel</button>
         <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-lg shadow-lg">
@@ -1830,6 +1878,13 @@ async function handleSaveMonitor(e, monitorId) {
   const ndm_enabled = !!document.getElementById("m-ndm-enabled")?.checked;
   const ndm_threshold = parseInt(document.getElementById("m-ndm-threshold")?.value, 10) || 3;
   const ndm_window = parseInt(document.getElementById("m-ndm-window")?.value, 10) || 5;
+  const region = document.getElementById("m-region")?.value.trim() || "";
+  const lat_val = document.getElementById("m-latitude")?.value;
+  const lng_val = document.getElementById("m-longitude")?.value;
+  const latitude = lat_val !== "" && isFinite(lat_val) ? parseFloat(lat_val) : null;
+  const longitude = lng_val !== "" && isFinite(lng_val) ? parseFloat(lng_val) : null;
+  const retain_val = document.getElementById("m-retention-days")?.value;
+  const retention_days = retain_val !== "" && isFinite(retain_val) ? parseInt(retain_val, 10) : null;
 
   const payload = {
     name,
@@ -1857,7 +1912,11 @@ async function handleSaveMonitor(e, monitorId) {
     ssl_warn_days,
     ndm_enabled,
     ndm_threshold,
-    ndm_window
+    ndm_window,
+    region,
+    latitude,
+    longitude,
+    retention_days
   };
 
   try {
@@ -2381,6 +2440,75 @@ async function deleteNotificationChannel(id) {
   }
 }
 
+// --- Network Map (Leaflet) ---
+async function openNetworkMapModal() {
+  if (typeof L === "undefined") {
+    showToast("Leaflet is not available (CDN blocked?).", "error");
+    return;
+  }
+  try {
+    const monitors = state.monitors.length ? state.monitors : await apiCall("/api/monitors");
+    const withCoords = monitors.filter(m => (m.latitude !== null && m.latitude !== undefined) && (m.longitude !== null && m.longitude !== undefined));
+
+    const content = `
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-white">${t("Network Map Title")}</h3>
+        <button onclick="closeModal()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold rounded-lg">${t("Close")}</button>
+      </div>
+      ${withCoords.length === 0 ? `
+        <p class="text-gray-400 text-sm py-8 text-center">${t("No monitors with coordinates.")}</p>
+      ` : `
+        <div class="text-xs text-gray-400 mb-2 flex items-center gap-4">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> ${t('Up')}</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> ${t('Down')}</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> ${t('Pending')}</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gray-500 inline-block"></span> ${t('Paused')}</span>
+        </div>
+        <div id="network-map" style="height: 440px; border-radius: 0.75rem; overflow: hidden;"></div>
+      `}
+    `;
+
+    openModal(content, { wide: true });
+
+    if (withCoords.length === 0) return;
+
+    setTimeout(() => {
+      const el = document.getElementById("network-map");
+      if (!el) return;
+
+      const map = L.map(el, { preferCanvas: true }).setView([15, -10], 2);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        maxZoom: 18
+      }).addTo(map);
+
+      const colors = { 0: "#f43f5e", 1: "#10b981", 2: "#fbbf24", 3: "#6b7280" };
+
+      withCoords.forEach(m => {
+        const color = colors[m.status] || "#6b7280";
+        L.circleMarker([m.latitude, m.longitude], {
+          radius: 9,
+          color: "#111827",
+          weight: 1.5,
+          fillColor: color,
+          fillOpacity: 0.9
+        }).addTo(map)
+          .bindPopup(
+            `<b>${escapeHtml(m.name)}</b><br/>` +
+            `${t('Status')}: <span style="color:${color}">${m.status === 1 ? t('Up') : (m.status === 0 ? t('Down') : (m.status === 2 ? t('Pending') : t('Paused')))}</span><br/>` +
+            `${escapeHtml(m.region || '')}`, { maxWidth: 240 }
+          );
+      });
+
+      // Fit bounds to the markers
+      const bounds = L.latLngBounds(withCoords.map(m => [m.latitude, m.longitude]));
+      map.fitBounds(bounds, { padding: [40, 40] });
+    }, 50);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
 // --- Status Pages Modal ---
 async function openStatusPagesModal() {
   try {
@@ -2634,6 +2762,20 @@ async function openSettingsModal() {
           <p class="text-[11px] text-gray-500 -mt-1">Used by public status pages and scheduler notifications.</p>
         </div>
 
+        <!-- Data Retention -->
+        <div class="p-4 bg-gray-900 border border-gray-800 rounded-xl space-y-3">
+          <h4 class="font-bold text-sm text-gray-200">Data Retention</h4>
+          <p class="text-xs text-gray-400">Old heartbeats are purged daily by the scheduler. This is the global default; individual monitors can override it.</p>
+          <div class="flex items-center justify-between gap-3">
+            <label class="text-xs text-gray-400" for="settings-retention">Global Heartbeat Retention (days)</label>
+            <input type="number" id="settings-retention" min="1" max="3650" value="${data.custom_settings?.heartbeat_retention_days ?? data.defaults?.heartbeat_retention_days ?? 30}"
+                   class="w-24 px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200 text-center" />
+          </div>
+          <div class="flex justify-end">
+            <button onclick="saveRetentionSetting()" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg">${t("Save")}</button>
+          </div>
+        </div>
+
         <!-- Backup & Restore -->
         <div class="p-4 bg-gray-900 border border-gray-800 rounded-xl space-y-3">
           <h4 class="font-bold text-sm text-gray-200">Backup & Restore</h4>
@@ -2811,6 +2953,22 @@ async function saveTimezoneSetting() {
   if (!sel || !sel.value) return;
   await setTimezone(sel.value);
   openSettingsModal();
+}
+
+async function saveRetentionSetting() {
+  const input = document.getElementById("settings-retention");
+  if (!input) return;
+  const days = parseInt(input.value, 10);
+  if (!Number.isFinite(days) || days < 1) {
+    showToast("Heartbeat retention must be a positive integer", "error");
+    return;
+  }
+  try {
+    await apiCall("/api/settings", "POST", { heartbeat_retention_days: days });
+    showToast("Retention setting saved", "success");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
 }
 
 async function changePassword(e) {

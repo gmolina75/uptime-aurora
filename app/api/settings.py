@@ -30,6 +30,12 @@ async def get_settings(
         "app_name": settings.app_name,
         "app_version": settings.app_version,
         "custom_settings": settings_dict,
+        "defaults": {
+            "heartbeat_retention_days": settings.heartbeat_retention_days
+        },
+        "database": {
+            "postgres": settings.database_url.startswith("postgresql")
+        },
         "user": {
             "id": current_user.id,
             "username": current_user.username,
@@ -50,6 +56,15 @@ async def update_settings(
         if lang not in ("es", "en"):
             raise HTTPException(status_code=400, detail="Supported languages: es, en")
         payload["language"] = lang
+
+    if "heartbeat_retention_days" in payload:
+        try:
+            days = int(payload["heartbeat_retention_days"])
+            if days < 1:
+                raise ValueError
+        except (ValueError, TypeError):
+            raise HTTPException(status_code=400, detail="heartbeat_retention_days must be a positive integer")
+        payload["heartbeat_retention_days"] = str(days)
 
     for key, val in payload.items():
         val_str = str(val) if val is not None else ""
@@ -89,7 +104,11 @@ async def export_backup(
             "dns_resolve_type": m.dns_resolve_type,
             "dns_resolve_server": m.dns_resolve_server,
             "check_cert": m.check_cert,
-            "description": m.description
+            "description": m.description,
+            "retention_days": m.retention_days,
+            "region": m.region,
+            "latitude": m.latitude,
+            "longitude": m.longitude
         } for m in monitors_res.scalars().all()
     ]
 
@@ -183,7 +202,11 @@ async def import_backup(
                 dns_resolve_type=m_data.get("dns_resolve_type", "A"),
                 dns_resolve_server=m_data.get("dns_resolve_server"),
                 check_cert=m_data.get("check_cert", True),
-                description=m_data.get("description")
+                description=m_data.get("description"),
+                retention_days=m_data.get("retention_days"),
+                region=m_data.get("region", ""),
+                latitude=m_data.get("latitude"),
+                longitude=m_data.get("longitude")
             )
             db.add(m)
             await db.commit()

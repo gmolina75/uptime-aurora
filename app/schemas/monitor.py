@@ -33,6 +33,10 @@ class MonitorBase(BaseModel):
     schedule_start: int = Field(default=0, ge=0, le=23)
     schedule_end: int = Field(default=23, ge=0, le=23)
     schedule_days: str = Field(default="1,2,3,4,5,6,7", max_length=30)
+    retention_days: Optional[int] = Field(default=None, ge=1, le=3650)
+    region: Optional[str] = Field(default="", max_length=50)
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
 
 class MonitorCreate(MonitorBase):
     pass
@@ -67,6 +71,10 @@ class MonitorUpdate(BaseModel):
     schedule_start: Optional[int] = None
     schedule_end: Optional[int] = None
     schedule_days: Optional[str] = None
+    retention_days: Optional[int] = None
+    region: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
 
 class MonitorResponse(MonitorBase):
     model_config = ConfigDict(from_attributes=True)

@@ -11,8 +11,24 @@ load_dotenv(BASE_DIR / ".env")
 DATA_DIR = Path(os.getenv("DATA_DIR", BASE_DIR / "data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-DB_PATH = DATA_DIR / "uptime_aurora.db"
-DATABASE_URL = f"sqlite+aiosqlite:///{DB_PATH.as_posix()}"
+# ---------------------------------------------------------------------------
+# Database URL — defaults to SQLite but supports PostgreSQL via DATABASE_URL.
+# Examples:
+#   DATABASE_URL=postgresql+asyncpg://user:pass@localhost:5432/uptime
+#   DATABASE_URL=postgresql://user:pass@host:5432/db   (auto-converted to asyncpg)
+# ---------------------------------------------------------------------------
+_DB_URL_ENV = os.getenv("DATABASE_URL", "").strip()
+if _DB_URL_ENV:
+    if _DB_URL_ENV.startswith("postgres://"):
+        _DB_URL_ENV = _DB_URL_ENV.replace("postgres://", "postgresql+asyncpg://", 1)
+    elif _DB_URL_ENV.startswith("postgresql://"):
+        _DB_URL_ENV = _DB_URL_ENV.replace("postgresql://", "postgresql+asyncpg://", 1)
+    DATABASE_URL = _DB_URL_ENV
+else:
+    DB_PATH = DATA_DIR / "uptime_aurora.db"
+    DATABASE_URL = f"sqlite+aiosqlite:///{DB_PATH.as_posix()}"
+
+IS_POSTGRES = DATABASE_URL.startswith("postgresql")
 
 # ---------------------------------------------------------------------------
 # Bootstrap flag: set UPTIME_ENV=production to enforce security checks
@@ -61,17 +77,18 @@ def _validate_secret_key() -> str:
 
 class Settings(BaseModel):
     app_name: str = "Uptime Aurora"
-    app_version: str = "2.6.2"
+    app_version: str = "2.7.0"
     secret_key: str = ""
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
     host: str = os.getenv("HOST", "0.0.0.0")
     port: int = int(os.getenv("PORT", "3001"))
     data_dir: Path = DATA_DIR
-    db_path: Path = DB_PATH
+    db_path: Path = DATA_DIR / "uptime_aurora.db" if not IS_POSTGRES else None
     database_url: str = DATABASE_URL
     default_ping_interval: int = 60  # seconds
     max_heartbeats_per_monitor: int = 1000  # retention limit for fast queries
+    heartbeat_retention_days: int = int(os.getenv("HEARTBEAT_RETENTION_DAYS", "30"))  # purge older heartbeats
     cors_origins: List[str] = [
         o.strip() for o in os.getenv(
             "CORS_ORIGINS",
