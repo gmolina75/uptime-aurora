@@ -247,9 +247,17 @@
       if (!hbs || hbs.length === 0) {
         return Array(30).fill(0).map(() => `<div class="heartbeat-bar heartbeat-paused opacity-20"></div>`).join("");
       }
+      // Timestamps come back as naively-stored UTC; mark them as UTC so
+      // toLocaleTimeString converts to the visitor's own local time.
+      const parseTs = (t) => {
+        if (typeof t !== "string" || !t.trim()) return new Date(t);
+        return (/Z$|[+-]\d{2}:\d{2}$/.test(t.trim()))
+          ? new Date(t)
+          : new Date(t.trim() + "Z");
+      };
       return hbs.map(h => {
         const cl = h.status === 1 ? 'heartbeat-up' : (h.status === 0 ? 'heartbeat-down' : 'heartbeat-pending');
-        const tooltip = `${new Date(h.timestamp).toLocaleTimeString()} - ${h.ping ? Math.round(h.ping) + 'ms' : ''} ${h.msg || ''}`;
+        const tooltip = `${parseTs(h.timestamp).toLocaleTimeString()} - ${h.ping ? Math.round(h.ping) + 'ms' : ''} ${h.msg || ''}`;
         return `<div class="heartbeat-bar ${cl}" title="${tooltip}"></div>`;
       }).join("");
     }

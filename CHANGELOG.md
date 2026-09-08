@@ -9,6 +9,19 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.7.1] - 2026-09-08
+
+### Corregido
+
+- La línea de tiempo del gráfico de tiempo de respuesta (y los demás
+  timestamps del dashboard: último check, mini heartbeats, tooltips de barras,
+  mantenimiento y log de auditoría) se mostraban en hora UTC (hora 0) ignorando
+  la zona horaria configurada. La causa: la base de datos guarda los timestamps
+  como **UTC naive** (sin offset) y el navegador los interpretaba como hora
+  local, desplazando todo. Ahora `formatInTz`/`formatTimeAgo` y el tooltip de
+  las barras de la página de estado pública tratan las cadenas naive como UTC
+  antes de convertir a la zona horaria del usuario.
+
 ## [2.7.0] - 2026-09-08
 
 ### Añadido

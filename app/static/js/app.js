@@ -560,6 +560,17 @@ function getHeartbeatClass(status) {
 }
 
 // --- Time Helpers ---
+// The API returns datetimes stored as UTC. Naive strings (no timezone marker)
+// come from SQLite *as UTC* — JS would otherwise parse them as browser-local,
+// shifting every timestamp. Treat them as UTC before formatting.
+function parseTs(dt) {
+  if (dt instanceof Date) return dt;
+  if (typeof dt === "string" && dt.trim() && !/Z$|[+-]\d{2}:\d{2}$/.test(dt.trim())) {
+    return new Date(dt.trim() + "Z");
+  }
+  return new Date(dt);
+}
+
 function getUserTimezone() {
   if (state.timezone) return state.timezone;
   if (state.user && state.user.timezone) return state.user.timezone;
@@ -571,7 +582,7 @@ function getUserTimezone() {
 }
 
 function formatInTz(dt, formatOpts) {
-  const d = new Date(dt);
+  const d = parseTs(dt);
   if (isNaN(d.getTime())) return "—";
   const opts = Object.assign({ timeZone: getUserTimezone() }, formatOpts);
   try {
@@ -588,7 +599,7 @@ function formatTimeShort(dt) {
 
 function formatTimeAgo(dt) {
   if (!dt) return "—";
-  const d = new Date(dt);
+  const d = parseTs(dt);
   if (isNaN(d.getTime())) return "—";
   const sec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
   if (sec < 60) return `${sec}s`;
@@ -1250,7 +1261,7 @@ function renderChart(heartbeats) {
   const validHbs = (heartbeats || [])
     .filter(h => h.status !== 3)
     .slice()
-    .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+    .sort((a, b) => parseTs(a.timestamp) - parseTs(b.timestamp));
   const labels = validHbs.map(h => formatTimeShort(h.timestamp));
   const data = validHbs.map(h => (h.status === 0 ? null : (h.ping && h.ping > 0 ? h.ping : null)));
 
