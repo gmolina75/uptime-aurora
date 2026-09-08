@@ -104,11 +104,11 @@ app.include_router(ws.router)
 @app.get("/status/{slug}", response_class=HTMLResponse)
 async def render_public_status_page(request: Request, slug: str):
     """Render public status page."""
-    return templates.TemplateResponse(request, "status_page.html", {"slug": slug})
+    return templates.TemplateResponse(request, "status_page.html", {"slug": slug, "app_version": settings.app_version})
 
 @app.get("/{full_path:path}", response_class=HTMLResponse)
 async def render_spa_index(request: Request, full_path: str = ""):
     """Render main SPA application dashboard (JSON 404 for unknown API routes)."""
     if full_path.startswith("api"):
         return JSONResponse(status_code=404, content={"detail": "Not Found"})
-    return templates.TemplateResponse(request, "index.html", {})
+    return templates.TemplateResponse(request, "index.html", {"app_version": settings.app_version})

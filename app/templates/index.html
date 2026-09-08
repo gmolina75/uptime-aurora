@@ -36,7 +36,7 @@
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="stylesheet" href="/static/css/style.css?v={{ app_version }}" />
 </head>
 <body class="bg-gray-950 text-gray-100 antialiased min-h-screen flex flex-col selection:bg-cyan-500 selection:text-white">
   
@@ -58,6 +58,6 @@
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
   <!-- App Script -->
-  <script src="/static/js/app.js"></script>
+  <script src="/static/js/app.js?v={{ app_version }}"></script>
 </body>
 </html>

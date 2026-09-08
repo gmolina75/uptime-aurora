@@ -9,6 +9,19 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.7.2] - 2026-09-08
+
+### Corregido
+
+- Los archivos JS y CSS servidos desde la aplicación no incluían
+  cabeceras de cache explícitas; navegadores que cachingaban agresivamente
+  `app.js` continuaban ejecutando el código anterior al fix de timezone y
+  el gráfico "Response Time History" mostraba los timestamps en UTC.
+  Solución: se añade un parámetro de cache-busting con la versión
+  (`?v={{ app_version }}`) a todas las referencias de `<link>` y `<script>`
+  en las plantillas `index.html` y `status_page.html`, garantizando que
+  siempre se descargue la versión actualizada del JS/CSS tras cada deploy.
+
 ## [2.7.1] - 2026-09-08
 
 ### Corregido
