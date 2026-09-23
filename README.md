@@ -12,6 +12,8 @@
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)](LICENSE)
 [![Version](https://img.shields.io/badge/Versión-2.7.2-cyan?style=for-the-badge)](CHANGELOG.md)
+[![CI](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml/badge.svg)](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml)
+[![Deploy](https://github.com/gmolina75/uptime-aurora/actions/workflows/deploy.yml/badge.svg)](https://github.com/gmolina75/uptime-aurora/actions/workflows/deploy.yml)
 
 <br/>
 

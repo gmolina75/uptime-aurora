@@ -9,6 +9,16 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.7.3] - 2026-09-08
+
+### Documentación
+
+- Se añaden badges de estado de CI/CD en la parte superior del `README.md`
+  (`[![CI]...`, `[![Deploy]...`) para visualizar al instante el estado de los
+  pipelines de GitHub Actions tras cada push a `main`. Esto permite verificar
+  rápidamente si los tests pasaron y el despliegue se inició, sin necesidad de
+  entrar a la pestaña de Actions.
+
 ## [2.7.2] - 2026-09-08
 
 ### Corregido
