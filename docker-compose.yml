@@ -13,4 +13,9 @@ services:
       - PORT=3001
       - HOST=0.0.0.0
       - DATA_DIR=/app/data
-      - SECRET_KEY=uptime-aurora-production-secret-key-change-me
+      # SECRET_KEY MUST come from the environment or a .env file. Compose
+      # fails fast (rather than booting insecure) when it is unset:
+      #   SECRET_KEY=$(openssl rand -hex 64) docker compose up -d
+      # ...or define it in a .env next to this file.
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is required. Generate one with: openssl rand -hex 64}
+      - UPTIME_ENV=${UPTIME_ENV:-production}

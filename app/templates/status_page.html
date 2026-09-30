@@ -257,7 +257,7 @@
       };
       return hbs.map(h => {
         const cl = h.status === 1 ? 'heartbeat-up' : (h.status === 0 ? 'heartbeat-down' : 'heartbeat-pending');
-        const tooltip = `${parseTs(h.timestamp).toLocaleTimeString()} - ${h.ping ? Math.round(h.ping) + 'ms' : ''} ${h.msg || ''}`;
+        const tooltip = `${parseTs(h.timestamp).toLocaleTimeString()} - ${h.ping ? Math.round(h.ping) + 'ms' : ''} ${escapeHtml(h.msg || '')}`;
         return `<div class="heartbeat-bar ${cl}" title="${tooltip}"></div>`;
       }).join("");
     }

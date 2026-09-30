@@ -13,6 +13,7 @@ from app.schemas.monitor import MonitorCreate, MonitorUpdate, MonitorResponse
 from app.schemas.heartbeat import HeartbeatResponse
 from app.core.dependencies import get_current_admin, get_current_user
 from app.core.rate_limiter import push_rate_limiter
+from app.core.ip_utils import client_ip
 from app.config import settings
 from app.services import checker
 from app.services.scheduler import scheduler
@@ -327,9 +328,9 @@ async def push_heartbeat(
     db: AsyncSession = Depends(get_db)
 ):
     """Endpoint for Push monitors (cron jobs, backups, daemons)."""
-    # Rate limit per source IP (public endpoint, abuse-prone)
-    fwd = request.headers.get("x-forwarded-for")
-    ip = fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "unknown")
+    # Rate limit per source IP (public endpoint, abuse-prone). X-Forwarded-For
+    # is only honored from trusted proxies (see core.ip_utils).
+    ip = client_ip(request)
     key = f"{ip}:{push_token}"
     allowed, remaining = await push_rate_limiter.is_allowed(key)
     if not allowed:

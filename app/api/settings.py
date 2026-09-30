@@ -11,7 +11,7 @@ from app.models.notification import Notification
 from app.models.status_page import StatusPage
 from app.models.incident import Incident
 from app.models.setting import Setting
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_admin
 from app.config import settings
 from app.services.scheduler import scheduler
 
@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api", tags=["settings"])
 @router.get("/settings")
 async def get_settings(
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Retrieve system settings and application information."""
     res = await db.execute(select(Setting))
@@ -48,7 +48,7 @@ async def get_settings(
 async def update_settings(
     payload: Dict[str, Any],
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Update system settings."""
     if "language" in payload:
@@ -80,7 +80,7 @@ async def update_settings(
 @router.get("/backup/export")
 async def export_backup(
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Export complete configuration as JSON backup."""
     # Export Monitors
@@ -172,7 +172,7 @@ async def export_backup(
 async def import_backup(
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
     """Import and restore backup JSON."""
     try:

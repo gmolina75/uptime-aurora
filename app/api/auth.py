@@ -9,16 +9,11 @@ from app.schemas.auth import SetupCheckResponse, UserCreate, UserLogin, UserResp
 from app.core.security import verify_password, get_password_hash, create_access_token
 from app.core.dependencies import get_current_user
 from app.core.rate_limiter import login_rate_limiter, setup_rate_limiter
+from app.core.ip_utils import client_ip
 from app.config import settings
 from app.services.audit import log_action
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
-
-def _client_ip(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for")
-    if fwd:
-        return fwd.split(",")[0].strip()
-    return request.client.host if request.client else None
 
 @router.get("/setup-check", response_model=SetupCheckResponse)
 async def check_setup_needed(db: AsyncSession = Depends(get_db)):
@@ -33,7 +28,7 @@ async def check_setup_needed(db: AsyncSession = Depends(get_db)):
 async def setup_initial_admin(user_in: UserCreate, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     """Create initial administrator user during setup wizard."""
     # Rate limit setup attempts (only one admin should ever exist)
-    ip = _client_ip(request)
+    ip = client_ip(request)
     allowed, remaining = await setup_rate_limiter.is_allowed(ip)
     if not allowed:
         retry_after = await setup_rate_limiter.get_retry_after(ip)
@@ -62,7 +57,7 @@ async def setup_initial_admin(user_in: UserCreate, request: Request, response: R
     db.add(user)
     await db.commit()
     await db.refresh(user)
-    await log_action(user.username, "initial_setup", ip=_client_ip(request))
+    await log_action(user.username, "initial_setup", ip=client_ip(request))
 
     token = create_access_token({"sub": user.username, "user_id": user.id})
     return {
@@ -75,7 +70,7 @@ async def setup_initial_admin(user_in: UserCreate, request: Request, response: R
 @router.post("/login", response_model=TokenResponse)
 async def login(credentials: UserLogin, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     """Authenticate with username and password."""
-    ip = _client_ip(request)
+    ip = client_ip(request)
 
     # Rate limit BEFORE credential check to block brute-force attacks
     allowed, remaining = await login_rate_limiter.is_allowed(ip)

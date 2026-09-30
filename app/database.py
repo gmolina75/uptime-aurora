@@ -1,8 +1,14 @@
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
-from sqlalchemy.orm import declarative_base
-from sqlalchemy import event
+from pathlib import Path
+
+import sqlalchemy as sa
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import text as sqlalchemy_text
-from app.config import settings, IS_POSTGRES
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import declarative_base
+
+from app.config import IS_POSTGRES, settings
 
 # Async DB engine (SQLite default, PostgreSQL when DATABASE_URL is set)
 _engine_kwargs = {}
@@ -25,6 +31,12 @@ AsyncSessionLocal = async_sessionmaker(
 
 Base = declarative_base()
 
+# Import models so Alembic autogenerate and schema checks see the full metadata.
+import app.models  # noqa: F401,E402
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
 async def get_db():
     async with AsyncSessionLocal() as session:
         try:
@@ -32,77 +44,72 @@ async def get_db():
         finally:
             await session.close()
 
+
 async def init_db():
+    """Apply Alembic migrations and ensure the async engine is ready."""
+    _run_alembic_migrations()
+
     async with engine.begin() as conn:
-        # Import models so all tables are registered before create_all
-        import app.models  # noqa: F401
         if not IS_POSTGRES:
-            # Enable foreign keys and WAL mode for SQLite
+            # Enable foreign keys and WAL mode for SQLite.
             await conn.execute(sqlalchemy_text("PRAGMA foreign_keys = ON;"))
             await conn.execute(sqlalchemy_text("PRAGMA journal_mode = WAL;"))
         await conn.run_sync(Base.metadata.create_all)
-        # Lightweight migrations for existing databases
-        await _migrate_users_language(conn)
-        await _migrate_monitors_protocol(conn)
-        await _migrate_monitors_schedule(conn)
-        await _migrate_monitors_v2(conn)
-        await _migrate_monitors_ndm(conn)
-        await _migrate_users_timezone(conn)
-        await _migrate_monitors_retention_and_geo(conn)
 
 
-async def _dialect_columns(conn, table: str):
-    """Return column names for a table (works on SQLite and PostgreSQL)."""
-    if IS_POSTGRES:
-        rows = (await conn.execute(sqlalchemy_text(
-            "SELECT column_name FROM information_schema.columns WHERE table_name = :t"
-        ), {"t": table})).fetchall()
-        return [r[0] for r in rows]
-    rows = (await conn.execute(sqlalchemy_text(f"PRAGMA table_info({table})"))).fetchall()
-    return [r[1] for r in rows]
+def _alembic_config() -> Config:
+    config = Config(str(PROJECT_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(PROJECT_ROOT / "migrations"))
+    return config
 
 
-async def _ensure_column(conn, table: str, column: str, ddl: str):
-    """Add a column if it doesn't exist (SQLite and PostgreSQL compatible)."""
-    columns = await _dialect_columns(conn, table)
-    if columns and column not in columns:
-        await conn.execute(sqlalchemy_text(
-            f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"
-        ))
+def _sync_database_url() -> str:
+    """Return the synchronous SQLAlchemy URL used by Alembic."""
+    url = settings.database_url
+    if url.startswith("sqlite+aiosqlite://"):
+        return url.replace("sqlite+aiosqlite", "sqlite", 1)
+    if url.startswith("postgresql+asyncpg://"):
+        return url.replace("postgresql+asyncpg", "postgresql", 1)
+    return url
 
 
-async def _migrate_users_timezone(conn):
-    await _ensure_column(conn, "users", "timezone", "VARCHAR(50) DEFAULT 'UTC'")
+def _legacy_schema_matches(inspector) -> bool:
+    """Check whether a pre-Alembic database already has the current columns."""
+    for table_name, table in Base.metadata.tables.items():
+        if not inspector.has_table(table_name):
+            return False
+
+        expected_columns = {column.name for column in table.columns}
+        actual_columns = {
+            column["name"] for column in inspector.get_columns(table_name)
+        }
+        if not expected_columns.issubset(actual_columns):
+            return False
+
+    return bool(Base.metadata.tables)
 
 
-async def _migrate_users_language(conn):
-    await _ensure_column(conn, "users", "language", "VARCHAR(10) DEFAULT 'es'")
+def _run_alembic_migrations() -> None:
+    """Run migrations, adopting a current pre-Alembic database when safe."""
+    config = _alembic_config()
+    sync_engine = sa.create_engine(_sync_database_url(), poolclass=sa.pool.NullPool)
 
+    try:
+        with sync_engine.connect() as connection:
+            inspector = sa_inspect(connection)
+            if not inspector.has_table("alembic_version"):
+                if inspector.get_table_names():
+                    if not _legacy_schema_matches(inspector):
+                        raise RuntimeError(
+                            "Existing database schema does not match the current "
+                            "Alembic baseline. Back up the database and migrate it "
+                            "to the current schema before enabling Alembic."
+                        )
 
-async def _migrate_monitors_protocol(conn):
-    await _ensure_column(conn, "monitors", "protocol", "VARCHAR(4) DEFAULT 'tcp'")
+                    # A current pre-Alembic database can safely adopt the baseline.
+                    command.stamp(config, "head")
+                    return
 
-
-async def _migrate_monitors_schedule(conn):
-    await _ensure_column(conn, "monitors", "schedule_enabled", "BOOLEAN DEFAULT 0")
-    await _ensure_column(conn, "monitors", "schedule_start", "INTEGER DEFAULT 0")
-    await _ensure_column(conn, "monitors", "schedule_end", "INTEGER DEFAULT 23")
-    await _ensure_column(conn, "monitors", "schedule_days", "VARCHAR(30) DEFAULT '1,2,3,4,5,6,7'")
-
-async def _migrate_monitors_v2(conn):
-    await _ensure_column(conn, "monitors", "tags", "VARCHAR(500) DEFAULT ''")
-    await _ensure_column(conn, "monitors", "slow_threshold_ms", "INTEGER")
-    await _ensure_column(conn, "monitors", "ssl_warn_days", "INTEGER")
-
-async def _migrate_monitors_ndm(conn):
-    """Add N-of-M failure alerting columns to existing monitors tables."""
-    await _ensure_column(conn, "monitors", "ndm_enabled", "BOOLEAN DEFAULT 0")
-    await _ensure_column(conn, "monitors", "ndm_threshold", "INTEGER DEFAULT 3")
-    await _ensure_column(conn, "monitors", "ndm_window", "INTEGER DEFAULT 5")
-
-
-async def _migrate_monitors_retention_and_geo(conn):
-    await _ensure_column(conn, "monitors", "retention_days", "INTEGER")
-    await _ensure_column(conn, "monitors", "region", "VARCHAR(50) DEFAULT ''")
-    await _ensure_column(conn, "monitors", "latitude", "FLOAT")
-    await _ensure_column(conn, "monitors", "longitude", "FLOAT")
+            command.upgrade(config, "head")
+    finally:
+        sync_engine.dispose()

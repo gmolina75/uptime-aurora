@@ -21,9 +21,9 @@ router = APIRouter(prefix="/api/notifications", tags=["notifications"])
 @router.get("", response_model=List[NotificationResponse])
 async def list_notifications(
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
-    """List all configured notification channels."""
+    """List all configured notification channels (admin-only — includes secrets)."""
     result = await db.execute(select(Notification).order_by(Notification.id.asc()))
     return result.scalars().all()
 
@@ -79,9 +79,9 @@ async def delete_notification(
 async def get_monitor_notifications(
     monitor_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_admin)
 ):
-    """Return notifications assigned specifically to a monitor."""
+    """Return notifications assigned specifically to a monitor (admin-only)."""
     monitor = await db.get(Monitor, monitor_id)
     if not monitor:
         raise HTTPException(status_code=404, detail="Monitor not found")

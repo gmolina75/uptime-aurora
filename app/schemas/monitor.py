@@ -1,7 +1,21 @@
 from datetime import datetime
 from typing import Optional, List
-from pydantic import BaseModel, Field, ConfigDict
+from urllib.parse import urlsplit
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from app.schemas.heartbeat import HeartbeatResponse
+
+_FORBIDDEN_URL_SCHEMES = ("javascript", "data", "vbscript", "file")
+
+
+def _validate_url_scheme(url):
+    """Block dangerous URL schemes (e.g. javascript:) that could execute
+    client-side when rendered in an <a href>. Hostnames without a scheme
+    (dns/port/ping monitors) and pseudo-schemes (push://) are allowed."""
+    if url:
+        scheme = urlsplit(url).scheme.strip().lower()
+        if scheme in _FORBIDDEN_URL_SCHEMES:
+            raise ValueError("URL must not use a dangerous scheme")
+    return url
 
 class MonitorBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=150)
@@ -37,6 +51,11 @@ class MonitorBase(BaseModel):
     region: Optional[str] = Field(default="", max_length=50)
     latitude: Optional[float] = Field(default=None, ge=-90, le=90)
     longitude: Optional[float] = Field(default=None, ge=-180, le=180)
+
+    @field_validator("url")
+    @classmethod
+    def _validate_url(cls, value):
+        return _validate_url_scheme(value)
 
 class MonitorCreate(MonitorBase):
     pass
@@ -75,6 +94,11 @@ class MonitorUpdate(BaseModel):
     region: Optional[str] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
+
+    @field_validator("url")
+    @classmethod
+    def _validate_url(cls, value):
+        return _validate_url_scheme(value)
 
 class MonitorResponse(MonitorBase):
     model_config = ConfigDict(from_attributes=True)

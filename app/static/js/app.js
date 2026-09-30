@@ -1035,7 +1035,7 @@ function renderMiniHeartbeats(hbs) {
   }
   return hbs.map(hb => {
     const hbClass = getHeartbeatClass(hb.status);
-    return `<div class="heartbeat-bar ${hbClass}" title="${hb.ping ? hb.ping + 'ms' : ''} - ${hb.msg || ''}"></div>`;
+    return `<div class="heartbeat-bar ${hbClass}" title="${hb.ping ? hb.ping + 'ms' : ''} - ${escapeHtml(hb.msg || '')}"></div>`;
   }).join("");
 }
 
@@ -1086,7 +1086,7 @@ function renderMonitorDetails(data) {
           </span>
         </div>
         <div class="text-xs text-gray-400 flex items-center gap-2">
-          ${data.url ? `<a href="${escapeHtml(data.url)}" target="_blank" class="text-cyan-400 hover:underline flex items-center gap-1">${escapeHtml(data.url)} <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg></a>` : `<span>Host: ${data.url || 'N/A'}</span>`}
+          ${data.url ? `<a href="${escapeHtml(data.url)}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline flex items-center gap-1">${escapeHtml(data.url)} <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg></a>` : `<span>Host: ${data.url || 'N/A'}</span>`}
           <span>•</span>
           <span>Check Interval: ${data.interval}s</span>
         </div>
@@ -2547,7 +2547,7 @@ async function openStatusPagesModal() {
               <p class="text-xs text-gray-400 mt-1">${escapeHtml(p.description || 'Public uptime status')}</p>
             </div>
             <div class="flex items-center gap-2">
-              <a href="/status/${p.slug}" target="_blank" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-medium rounded-lg flex items-center gap-1">
+              <a href="/status/${p.slug}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-medium rounded-lg flex items-center gap-1">
                 View Page <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
               </a>
               <button onclick="openEditStatusPageForm(${p.id})" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-medium rounded-lg border border-gray-700">

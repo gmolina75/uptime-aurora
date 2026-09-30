@@ -38,6 +38,19 @@ IS_PRODUCTION = _ENV == "production"
 
 _UNSAFE_SECRET_PREFIX = "uptime-aurora-insecure"
 
+# Known placeholder/example secrets that must never be accepted in production.
+_UNSAFE_SECRETS = frozenset({
+    "uptime-aurora-insecure-secret-key-change-in-production",
+    "uptime-aurora-production-secret-key-change-me",
+    "change-me-to-a-long-random-value",
+    "tu-clave-secreta-super-segura-en-produccion",
+    "clave_de_produccion_super_secreta",
+    "clave-segura",
+    "production-secret",
+    "supersecret",
+    "changeme",
+})
+
 
 def _validate_secret_key() -> str:
     """Validate SECRET_KEY is safe in production environments."""
@@ -58,11 +71,18 @@ def _validate_secret_key() -> str:
         )
         return "uptime-aurora-insecure-secret-key-change-in-production"
 
-    if IS_PRODUCTION and raw.startswith(_UNSAFE_SECRET_PREFIX):
-        raise ValueError(
-            f"SECRET_KEY '{raw[:30]}...' is not safe for production. "
-            "Generate a new one: SECRET_KEY=$(openssl rand -hex 64)"
-        )
+    if IS_PRODUCTION:
+        normalized = raw.strip().lower()
+        if (
+            raw.startswith(_UNSAFE_SECRET_PREFIX)
+            or normalized in _UNSAFE_SECRETS
+            or "change-me" in normalized
+            or "change_me" in normalized
+        ):
+            raise ValueError(
+                f"SECRET_KEY '{raw[:30]}...' is not safe for production. "
+                "Generate a new one: SECRET_KEY=$(openssl rand -hex 64)"
+            )
 
     if len(raw) < 32:
         if IS_PRODUCTION:
@@ -77,7 +97,7 @@ def _validate_secret_key() -> str:
 
 class Settings(BaseModel):
     app_name: str = "Uptime Aurora"
-    app_version: str = "2.7.3"
+    app_version: str = "2.8.0"
     secret_key: str = ""
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
@@ -93,6 +113,15 @@ class Settings(BaseModel):
         o.strip() for o in os.getenv(
             "CORS_ORIGINS",
             "http://localhost:3001,http://127.0.0.1:3001"
+        ).split(",") if o.strip()
+    ]
+    # Trusted reverse proxies allowed to set X-Forwarded-For (CIDR or IP).
+    # Loopback by default: a local Nginx/HAProxy on the same host is trusted;
+    # remote attackers can never present themselves as loopback.
+    trusted_proxies: List[str] = [
+        o.strip() for o in os.getenv(
+            "TRUSTED_PROXIES",
+            "127.0.0.1,::1"
         ).split(",") if o.strip()
     ]
     # Rate limiting

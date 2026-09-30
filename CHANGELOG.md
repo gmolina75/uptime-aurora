@@ -9,6 +9,49 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.8.0] - 2026-09-30
+
+### Añadido
+
+- Refuerzo de seguridad en la API: los endpoints de configuración global,
+  backup y notificaciones (`GET/POST /api/settings`, `GET/POST
+  /api/backup/*`, `GET /api/notifications` y `GET
+  /api/notifications/monitor/{id}`) pasan a exigir autenticación de
+  **administrador** (`get_current_admin`), impidiendo que usuarios
+  no-admin inspeccionen secretos de notificación o la configuración general.
+- Validación del esquema de URLs de monitores: se rechazan esquemas
+  peligrosos (`javascript:`, `data:`, `vbscript:`, `file:`) que podrían
+  ejecutarse en el cliente al renderizar el enlace del monitor
+  (prevención de XSS vía `href`).
+- Nueva utilidad `app/core/ip_utils.py`: resolución de cliente
+  (`client_ip`) que solo confía en `X-Forwarded-For` si el peer directo es
+  un proxy de confianza (loopback por defecto, configurable vía
+  `TRUSTED_PROXIES`). Se aplica al rate limiter de login y al de push,
+  cerrando el vector de spoofing de IP que permitía saltarse los límites.
+- Migración a **Alembic** para la gestión del esquema de la base de datos
+  (`migrations/`), con adopción segura de bases de datos pre-Alembic
+  existentes y fallo controlado ante esquemas legacy incompatibles.
+
+### Corregido
+
+- `migrations/env.py` ejecutaba `PRAGMA foreign_keys = ON` dentro de la
+  transacción abierta de Alembic; en SQLite ese pragma no se aplica (ni
+  puede conmutarse en transacción), y dejaba la tabla `alembic_version`
+  sin estampar — el siguiente arranque re-ejecutaba la migración inicial y
+  fallaba con `table ... already exists`. Se elimina el pragma del entorno
+  de migraciones (la app ya activa FK/WAL en `init_db`).
+- `docker-compose.yml` ya no define un `SECRET_KEY` placeholder hardcodeado;
+  ahora es obligatorio proveerlo (`SECRET_KEY=${SECRET_KEY:?...}`) para
+  arrancar en producción, evitando firmar tokens JWT con una clave pública
+  conocida.
+- Endurecimiento de la validación de `SECRET_KEY` en producción: se rechaza
+  un conjunto de claves placeholder conocidas y cualquier valor que contenga
+  `change-me`/`change_me` o el prefijo inseguro.
+- Los enlaces externos con `target="_blank"` en el dashboard ahora incluyen
+  `rel="noopener noreferrer"` (prevención de reverse tabnabbing).
+- Escapado de `hb.msg`/`h.msg` en los tooltips de heartbeats del dashboard
+  y de la página de estado pública (prevención de XSS almacenado).
+
 ## [2.7.3] - 2026-09-08
 
 ### Documentación
