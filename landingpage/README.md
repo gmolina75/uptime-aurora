@@ -76,3 +76,11 @@ La interacción vive en el bloque `<script>` de `uptimeaurora.html`, sin archivo
 Para publicar la landing solo necesitas copiar `uptimeaurora.html`. También puedes abrirlo directamente en el navegador, sin servidor ni conexión para cargar sus recursos visuales.
 
 La dirección de la landing publicada es `/uptimeaurora.html`; configura una redirección en tu alojamiento si quieres servirla también desde `/`.
+
+## Metadatos y vista previa al compartir
+
+La cabecera del HTML define título, descripción, palabras clave, autor, favicon incrustado, Open Graph y Twitter Card. La portada para compartir utiliza una URL HTTPS pública del repositorio (`docs/assets/aurora-social.png`); no se incrusta como base64 porque los lectores de vistas previas necesitan descargar una imagen pública. Esto no añade dependencias visuales al abrir la landing.
+
+Las palabras clave describen el contenido, pero la tarjeta al compartir se configura con las etiquetas Open Graph. Para verificar la vista previa real debes publicar el HTML en una URL accesible sin inicio de sesión; abrir un archivo local no permite comprobar WhatsApp. La presentación final y la caché dependen del servicio que lee el enlace.
+
+URL pública canónica configurada: `https://aurorasi.com/uptimeaurora.html`. Publica el archivo `uptimeaurora.html` en esa dirección. Actualiza juntos `canonical` y `og:url` si cambia la URL.

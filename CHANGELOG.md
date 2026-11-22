@@ -9,6 +9,14 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.11.4] - 2026-11-22
+
+### Mantenimiento
+
+- Metadatos de la landing mejorados: título, descripción, palabras clave relacionadas con las funcionalidades reales, autoría, tema del navegador y favicon incrustado.
+- URL canónica y `og:url` configuradas para `https://aurorasi.com/uptimeaurora.html`.
+- Etiquetas Open Graph y Twitter Card con portada pública, dimensiones y texto alternativo, disponibles en el HTML sin ejecutar JavaScript. Portada incorporada al repositorio para que los servicios de vista previa puedan descargarla.
+
 ## [2.11.3] - 2026-11-21
 
 ### Mantenimiento

@@ -3,11 +3,34 @@
  <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-  <meta content="Uptime Aurora - Monitorización de servicios en tiempo real. Dashboard web con WebSocket, notificaciones y backup." name="description"/>
-  <meta content="monitoring, uptime, python, fastapi, websocket, dashboard, self-hosted" name="keywords"/>
-  <title>
-   Uptime Aurora - Monitorización Avanzada
-  </title>
+  <title>Uptime Aurora | Monitoreo de servicios de código abierto</title>
+  <meta name="description" content="Monitorea sitios web, APIs y servidores con Uptime Aurora: alertas, métricas en tiempo real y páginas de estado. Código abierto en Python, con licencia MIT."/>
+  <meta name="keywords" content="Uptime Aurora, monitoreo de servicios, monitorización web, monitoreo de servidores, disponibilidad web, uptime monitoring, monitoreo de APIs, alertas, páginas de estado, certificados SSL, Python, FastAPI, código abierto, open source, self-hosted, Giancarlo Molina"/>
+  <meta name="author" content="Giancarlo Molina"/>
+  <meta name="application-name" content="Uptime Aurora"/>
+  <meta name="robots" content="index, follow, max-image-preview:large"/>
+  <meta name="theme-color" content="#080e1a"/>
+  <meta name="color-scheme" content="dark"/>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiBmaWxsPSJub25lIj4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0NSIgZmlsbD0iIzExMTgyNyIgc3Ryb2tlPSIjMTBiOTgxIiBzdHJva2Utd2lkdGg9IjYiLz4KICA8cGF0aCBkPSJNMjAgNTIgTDM1IDUyIEw0MiAzMCBMNTIgNzAgTDYwIDQ1IEw2OCA1MiBMODAgNTIiIHN0cm9rZT0iIzA2YjZkNCIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI2IiBmaWxsPSIjMTBiOTgxIi8+Cjwvc3ZnPgo="/>
+  <!-- Social metadata stays in the HTML source so preview crawlers do not need JavaScript. -->
+  <link rel="canonical" href="https://aurorasi.com/uptimeaurora.html"/>
+  <meta property="og:url" content="https://aurorasi.com/uptimeaurora.html"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:locale" content="es_CO"/>
+  <meta property="og:site_name" content="Uptime Aurora"/>
+  <meta property="og:title" content="Uptime Aurora | Monitoreo de servicios de código abierto"/>
+  <meta property="og:description" content="Monitorea sitios web, APIs y servidores con Uptime Aurora: alertas, métricas en tiempo real y páginas de estado. Código abierto en Python, con licencia MIT."/>
+  <meta property="og:image" content="https://raw.githubusercontent.com/gmolina75/uptime-aurora/main/docs/assets/aurora-social.png"/>
+  <meta property="og:image:secure_url" content="https://raw.githubusercontent.com/gmolina75/uptime-aurora/main/docs/assets/aurora-social.png"/>
+  <meta property="og:image:type" content="image/png"/>
+  <meta property="og:image:width" content="1280"/>
+  <meta property="og:image:height" content="821"/>
+  <meta property="og:image:alt" content="Uptime Aurora: monitoreo de servicios de código abierto. Vista ilustrativa del panel. Creado por Giancarlo Molina."/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="Uptime Aurora | Monitoreo de servicios de código abierto"/>
+  <meta name="twitter:description" content="Monitorea sitios web, APIs y servidores con Uptime Aurora: alertas, métricas en tiempo real y páginas de estado. Código abierto en Python, con licencia MIT."/>
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/gmolina75/uptime-aurora/main/docs/assets/aurora-social.png"/>
+  <meta name="twitter:image:alt" content="Portada de Uptime Aurora, aplicación de monitoreo creada por Giancarlo Molina."/>
   <style>
 /* Embedded vendor styles and fonts retain their original license notices. */
 /*! normalize.css v8.0.1 | MIT License | github.com/necolas/normalize.css */html{line-height:1.15;-webkit-text-size-adjust:100%}body{margin:0}main{display:block}h1{font-size:2em;margin:.67em 0}hr{box-sizing:content-box;height:0;overflow:visible}pre{font-family:monospace,monospace;font-size:1em}a{background-color:transparent}abbr[title]{border-bottom:none;text-decoration:underline;text-decoration:underline dotted}b,strong{font-weight:bolder}code,kbd,samp{font-family:monospace,monospace;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}img{border-style:none}button,input,optgroup,select,textarea{font-family:inherit;font-size:100%;line-height:1.15;margin:0}button,input{overflow:visible}button,select{text-transform:none}[type=button],[type=reset],[type=submit],button{-webkit-appearance:button}[type=button]::-moz-focus-inner,[type=reset]::-moz-focus-inner,[type=submit]::-moz-focus-inner,button::-moz-focus-inner{border-style:none;padding:0}[type=button]:-moz-focusring,[type=reset]:-moz-focusring,[type=submit]:-moz-focusring,button:-moz-focusring{outline:1px dotted ButtonText}fieldset{padding:.35em .75em .625em}legend{box-sizing:border-box;color:inherit;display:table;max-width:100%;padding:0;white-space:normal}progress{vertical-align:baseline}textarea{overflow:auto}[type=checkbox],[type=radio]{box-sizing:border-box;padding:0}[type=number]::-webkit-inner-spin-button,[type=number]::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}[type=search]::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}details{display:block}summary{display:list-item}template{display:none}[hidden]{display:none}
@@ -827,7 +850,7 @@ select, input { background: var(--bg); color: var(--text); border: 1px solid #47
                 copias de seguridad de tu configuración.
      </p>
      <div class="version-badge">
-      v2.11.3 · Open source · Self-hosted
+      v2.11.4 · Open source · Self-hosted
      </div>
      <div class="hero-actions">
       <a class="cta-button" href="#instalacion">
