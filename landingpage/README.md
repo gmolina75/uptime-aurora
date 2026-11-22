@@ -79,10 +79,10 @@ La dirección de la landing publicada es `/uptimeaurora.html`; configura una red
 
 ## Metadatos y vista previa al compartir
 
-La cabecera del HTML define título, descripción, palabras clave, autor, favicon incrustado, Open Graph y Twitter Card. La portada para compartir utiliza `https://aurorasi.com/aurora-social.png`. Sube el archivo `docs/assets/aurora-social.png` del repositorio a la raíz pública del sitio, junto al HTML; no se incrusta como base64 porque los lectores de vistas previas necesitan descargar una imagen pública. Esto no añade dependencias visuales al abrir la landing.
+La cabecera del HTML define título, descripción, palabras clave, autor, favicon incrustado, Open Graph y Twitter Card. La portada para compartir utiliza `https://aurorasi.com/uptimeaurora-social.png`. Sube el archivo `docs/assets/uptimeaurora-social.png` del repositorio a la raíz pública del sitio, junto al HTML; no se incrusta como base64 porque los lectores de vistas previas necesitan descargar una imagen pública. Esto no añade dependencias visuales al abrir la landing.
 
 Las palabras clave describen el contenido, pero la tarjeta al compartir se configura con las etiquetas Open Graph. Para verificar la vista previa real debes publicar el HTML en una URL accesible sin inicio de sesión; abrir un archivo local no permite comprobar WhatsApp. La presentación final y la caché dependen del servicio que lee el enlace.
 
 URL pública canónica configurada: `https://aurorasi.com/uptimeaurora.html`. Publica el archivo `uptimeaurora.html` en esa dirección. Actualiza juntos `canonical` y `og:url` si cambia la URL.
 
-Para activar la vista previa en producción, publica ambos archivos: `landingpage/uptimeaurora.html` como `/uptimeaurora.html` y `docs/assets/aurora-social.png` como `/aurora-social.png`. La imagen pública es exclusiva de la tarjeta al compartir; el diseño, fuentes, iconos, CSS y JavaScript de la landing siguen incrustados en el HTML.
+Para activar la vista previa en producción, publica ambos archivos: `landingpage/uptimeaurora.html` como `/uptimeaurora.html` y `docs/assets/uptimeaurora-social.png` como `/uptimeaurora-social.png`. La imagen pública es exclusiva de la tarjeta al compartir; el diseño, fuentes, iconos, CSS y JavaScript de la landing siguen incrustados en el HTML.

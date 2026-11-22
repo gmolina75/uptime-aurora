@@ -9,6 +9,13 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.12.1] - 2026-11-22
+
+### Mantenimiento
+
+- Imagen social renombrada a `docs/assets/uptimeaurora-social.png`; etiquetas Open Graph, Twitter Card e instrucciones actualizadas a `https://aurorasi.com/uptimeaurora-social.png`.
+- Versión de la landing sincronizada con la aplicación y el badge del README.
+
 ## [2.12.0] - 2026-11-22
 
 ### Añadido
