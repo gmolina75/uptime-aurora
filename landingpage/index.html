@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Uptime Aurora - Plataforma de monitorización de alta disponibilidad en tiempo real, 100% Python.">
+    <meta name="keywords" content="monitoring, uptime, kuma, python, fastapi, websocket, dashboard">
+    <title>Uptime Aurora - Monitorización en tiempo real</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            transition: all 0.3s ease;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            color: #fff;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+        .logo {
+            display: inline-block;
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #00d2ff, #3a7bd5);
+            border-radius: 50%;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        h1 {
+            font-size: 3rem;
+            margin: 0 0 20px 0;
+            background: linear-gradient(90deg, #00d2ff, #3a7bd5, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0a0a0;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin: 60px 0;
+        }
+        .feature-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .feature-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #00d2ff;
+        }
+        .feature-card p {
+            color: #a0a0a0;
+            line-height: 1.6;
+        }
+        .cta-section {
+            text-align: center;
+            margin: 80px 0;
+        }
+        .cta-button {
+            display: inline-block;
+            padding: 20px 50px;
+            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+            color: #fff;
+            text-decoration: none;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 10px 30px rgba(0,210,255,0.4);
+            transition: all 0.3s;
+        }
+        .cta-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0,210,255,0.6);
+        }
+        .github-stars {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            color: #a0a0a0;
+            font-size: 0.9rem;
+        }
+        .github-stars a {
+            color: #00d2ff;
+            text-decoration: none;
+        }
+        footer {
+            text-align: center;
+            margin-top: 80px;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            color: #707070;
+        }
+        .license-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-bolt"></i>
+            </div>
+            <h1>Uptime Aurora</h1>
+            <p class="subtitle">
+                Plataforma de monitorización de alta disponibilidad en tiempo real, 
+                desarrollada 100% en Python. Inspirada en Uptime Kuma, con la potencia
+                de FastAPI y la simplicidad de SQLite.
+            </p>
+        </header>
+
+        <section class="features">
+            <div class="feature-card">
+                <h3><i class="fas fa-bolt"></i> Alto Rendimiento</h3>
+                <p>Monitorización concurrente no bloqueante mediante asyncio y aiohttp. 
+                Capaz de sondear miles de objetivos por minuto con mínimo consumo de recursos.</p>
+            </div>
+            
+            <div class="feature-card">
+                <h3><i class="fas fa-robot"></i> 100% Python</h3>
+                <p>Sin ecosistema Node.js/Vue build chains. Construido sobre FastAPI, 
+                SQLAlchemy Async y SQLite WAL. Despliegue con un solo comando.</p>
+            </div>
+            
+            <div class="feature-card">
+                <h3><i class="fas fa-waveform"></i> WebSockets en Tiempo Real</h3>
+                <p>Conexión bidireccional para actualizaciones en vivo. Dashboard reactivo 
+                con gráficos interactivos de latencia y estadísticas de uptime.</p>
+            </div>
+            
+            <div class="feature-card">
+                <h3><i class="fas fa-shield-alt"></i> Seguridad</h3>
+                <p>Autenticación JWT, hashing Bcrypt, rate limiting por IP, validación de URLs 
+                y protección XSS. SECRET_KEY configurable con validación estricta.</p>
+            </div>
+        </section>
+
+        <section class="cta-section">
+            <a href="https://github.com/gmolina75/uptime-aurora" class="cta-button">
+                <i class="fab fa-github"></i> Ver en GitHub
+            </a>
+            <div class="github-stars">
+                <a href="https://github.com/gmolina75/uptime-aurora/stargazers">
+                    <i class="fas fa-star"></i> Stargazers
+                </a>
+            </div>
+        </section>
+
+        <footer>
+            <p>Uptime Aurora - Monitorización de servicios en tiempo real</p>
+            <div class="license-badge">MIT License</div>
+        </footer>
+    </div>
+
+    <script>
+        // Parallax effect on scroll
+        document.addEventListener('scroll', () => {
+            const scrolled = window.scrollY;
+            document.body.style.backgroundPosition = `center ${scrolled * 0.5}px`;
+        });
+
+        // Fade in elements on scroll
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = 1;
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.feature-card, .cta-section').forEach(el => {
+            el.style.opacity = 0;
+            el.style.transform = 'translateY(30px)';
+            observer.observe(el);
+        });
+    </script>
+</body>
+</html>
