@@ -1,415 +1,742 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Uptime Aurora - Monitorización de servicios en tiempo real. Dashboard web con WebSocket, notificaciones y backup.">
-    <meta name="keywords" content="monitoring, uptime, python, fastapi, websocket, dashboard, self-hosted">
-    <title>Uptime Aurora - Monitorización Avanzada</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
-        
-        :root {
-            --primary: #00f2ff;
-            --primary-dark: #00c8e8;
-            --secondary: #ff006e;
-            --accent: #00d2ff;
-            --bg: #02020a;
-            --card-bg: rgba(255, 255, 255, 0.05);
-            --text: #ffffff;
-            --text-muted: #a0a0a0;
-        }
-        
-        * {
-            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-        }
-        
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: linear-gradient(135deg, #000000 0%, #0a0a1a 50%, #02020a 100%);
-            color: var(--text);
-            min-height: 100vh;
-            margin: 0;
-            position: relative;
-            overflow-x: hidden;
-        }
-        
-        body::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: radial-gradient(circle at 30% 30%, rgba(0, 210, 255, 0.1) 0%, transparent 50%),
-                        radial-gradient(circle at 70% 70%, rgba(255, 0, 110, 0.1) 0%, transparent 50%);
-            z-index: -1;
-        }
-        
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 2rem;
-        }
-        
-        header {
-            text-align: center;
-            margin-bottom: 4rem;
-            padding-top: 2rem;
-        }
-        
-        .logo-container {
-            display: inline-block;
-            position: relative;
-            margin-bottom: 2rem;
-        }
-        
-        .logo {
-            width: 120px;
-            height: 120px;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            border-radius: 50%;
-            margin: 0 auto 1rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 3rem;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
-            animation: pulse 2s infinite;
-        }
-        
-        @keyframes pulse {
-            0%, 100% { box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(0, 210, 255, 0.1); }
-            50% { box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 0 40px rgba(0, 210, 255, 0.3); }
-        }
-        
-        h1 {
-            font-size: 3.5rem;
-            margin: 0 0 1rem 0;
-            background: linear-gradient(90deg, var(--primary), var(--secondary));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            font-weight: 700;
-            letter-spacing: -1px;
-        }
-        
-        .subtitle {
-            font-size: 1.3rem;
-            color: var(--text-muted);
-            max-width: 700px;
-            margin: 0 auto;
-            line-height: 1.7;
-        }
-        
-        .version-badge {
-            display: inline-block;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: #fff;
-            padding: 0.5rem 1.5rem;
-            border-radius: 50px;
-            font-weight: 600;
-            font-size: 0.9rem;
-            margin-top: 1rem;
-        }
-        
-        .hero {
-            text-align: center;
-            margin: 6rem 0;
-        }
-        
-        .cta-button {
-            display: inline-block;
-            padding: 1.2rem 3rem;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: #fff;
-            text-decoration: none;
-            border-radius: 50px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            letter-spacing: 1px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .cta-button:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 20px 50px rgba(0, 210, 255, 0.4);
-        }
-        
-        .cta-button::before {
-            content: '';
-            position: absolute;
-            top: 0; left: -100%;
-            width: 100%; height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-            transition: 0.5s;
-        }
-        
-        .cta-button:hover::before {
-            left: 0;
-        }
-        
-        .section-title {
-            text-align: center;
-            margin-bottom: 3rem;
-        }
-        
-        .section-title h2 {
-            font-size: 2.2rem;
-            margin-bottom: 1rem;
-            color: var(--text);
-        }
-        
-        .section-title p {
-            color: var(--text-muted);
-            max-width: 600px;
-            margin: 0 auto;
-        }
-        
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
-            margin: 4rem 0;
-        }
-        
-        .feature-card {
-            background: var(--card-bg);
-            border-radius: 16px;
-            padding: 2.5rem;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-            backdrop-filter: blur(10px);
-        }
-        
-        .feature-card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-            border-color: rgba(0, 210, 255, 0.2);
-        }
-        
-        .feature-icon {
-            width: 60px;
-            height: 60px;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            border-radius: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.5rem;
-            margin-bottom: 1.5rem;
-        }
-        
-        .feature-card h3 {
-            font-size: 1.4rem;
-            margin-bottom: 1rem;
-            color: var(--primary);
-        }
-        
-        .feature-card p {
-            color: var(--text-muted);
-            line-height: 1.6;
-            margin: 0;
-        }
-        
-        .stats {
-            display: flex;
-            justify-content: center;
-            gap: 4rem;
-            margin: 4rem 0;
-            flex-wrap: wrap;
-        }
-        
-        .stat-item {
-            text-align: center;
-            padding: 1.5rem;
-        }
-        
-        .stat-number {
-            font-size: 3rem;
-            font-weight: 700;
-            background: linear-gradient(90deg, var(--primary), var(--secondary));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            margin-bottom: 0.5rem;
-        }
-        
-        .stat-label {
-            color: var(--text-muted);
-            font-size: 0.9rem;
-        }
-        
-        footer {
-            text-align: center;
-            margin-top: 6rem;
-            padding-top: 2rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            color: var(--text-muted);
-        }
-        
-        .license-badge {
-            display: inline-block;
-            padding: 0.5rem 1.5rem;
-            background: var(--card-bg);
-            border-radius: 20px;
-            font-size: 0.85rem;
-            margin-top: 1rem;
-        }
-        
-        .github-stars {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            margin-top: 1rem;
-            color: var(--text-muted);
-            font-size: 0.9rem;
-        }
-        
-        .github-stars a {
-            color: var(--primary);
-            text-decoration: none;
-            transition: color 0.3s;
-        }
-        
-        .github-stars a:hover {
-            color: var(--secondary);
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <header>
-            <div class="logo-container">
-                <div class="logo">
-                    <i class="fas fa-bolt"></i>
-                </div>
-            </div>
-            <h1>Uptime Aurora</h1>
-            <p class="subtitle">
-                Plataforma profesional de monitorización de servicios en tiempo real. 
-                Dashboard web moderno con WebSocket, notificaciones inteligentes y 
-                copias de seguridad automáticas.
-            </p>
-            <div class="version-badge">v2.9.0</div>
-        </header>
-
-        <section class="hero">
-            <a href="https://github.com/gmolina75/uptime-aurora" class="cta-button">
-                <i class="fab fa-github"></i> Ver en GitHub
-            </a>
-        </section>
-
-        <section class="section-title">
-            <h2>Características Principales</h2>
-            <p>Todo lo que necesitas para monitorear tus servicios con un dashboard profesional</p>
-        </section>
-
-        <div class="features-grid">
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <i class="fas fa-bolt"></i>
-                </div>
-                <h3>Monitoreo en Tiempo Real</h3>
-                <p>6 tipos de monitores: HTTP(s), TCP Port, Ping, DNS, Keyword y Push Heartbeat. 
-                Gráficos interactivos de latencia y estadísticas de uptime.</p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <i class="fas fa-waveform"></i>
-                </div>
-                <h3>WebSocket Instantáneo</h3>
-                <p>Conexión bidireccional para actualizaciones en tiempo real. 
-                Estado actualizado al instante sin recargar la página.</p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <i class="fas fa-bell"></i>
-                </div>
-                <h3>Notificaciones Inteligentes</h3>
-                <p>Alertas automáticas a Discord, Slack, Telegram, Webhooks y Email. 
-                Configuración flexible con plantillas personalizadas.</p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <i class="fas fa-shield-alt"></i>
-                </div>
-                <h3>Seguridad Enterprise</h3>
-                <p>Autenticación JWT, hashing Bcrypt, rate limiting por IP, validación de URLs 
-                y protección XSS. SECRET_KEY configurable con validación estricta.</p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <i class="fas fa-database"></i>
-                </div>
-                <h3>Base de Datos Flexible</h3>
-                <p>SQLite con WAL (por defecto) o PostgreSQL opcional. Migraciones con Alembic 
-                y backup/restauración de configuración en JSON.</p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <i class="fas fa-code"></i>
-                </div>
-                <h3>100% Python</h3>
-                <p>FastAPI, SQLAlchemy Async y asyncio. Sin Node.js ni build chains. 
-                Instalación con un solo comando: pip install -r requirements.txt</p>
-            </div>
-        </div>
-
-        <section class="stats">
-            <div class="stat-item">
-                <div class="stat-number">6</div>
-                <div class="stat-label">Tipos de Monitores</div>
-            </div>
-            <div class="stat-item">
-                <div class="stat-number">5</div>
-                <div class="stat-label">Canales de Notificación</div>
-            </div>
-            <div class="stat-item">
-                <div class="stat-number">100%</div>
-                <div class="stat-label"> Código Open Source</div>
-            </div>
-            <div class="stat-item">
-                <div class="stat-number">MIT</div>
-                <div class="stat-label">Licencia Permisiva</div>
-            </div>
-        </section>
-
-        <footer>
-            <p>Uptime Aurora - Monitorización de servicios en tiempo real</p>
-            <div class="license-badge">MIT License | Hecho con ❤️ para la comunidad</div>
-        </footer>
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <meta content="Uptime Aurora - Monitorización de servicios en tiempo real. Dashboard web con WebSocket, notificaciones y backup." name="description"/>
+  <meta content="monitoring, uptime, python, fastapi, websocket, dashboard, self-hosted" name="keywords"/>
+  <title>
+   Uptime Aurora - Monitorización Avanzada
+  </title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+  <link href="styles.css" rel="stylesheet"/>
+ </head>
+ <body>
+  <a class="skip-link" href="#contenido">
+   Saltar al contenido
+  </a>
+  <nav aria-label="Navegación principal" class="navigation">
+   <a class="brand" href="#">
+    <i aria-hidden="true" class="fas fa-bolt">
+    </i>
+    Uptime Aurora
+   </a>
+   <div class="nav-links">
+    <a href="#funcionalidades">
+     Funcionalidades
+    </a>
+    <a href="#instalacion">
+     Instalación
+    </a>
+    <a href="https://github.com/gmolina75/uptime-aurora#readme">
+     Documentación
+    </a>
+   </div>
+   <a class="nav-github" href="https://github.com/gmolina75/uptime-aurora">
+    GitHub
+    <i aria-hidden="true" class="fab fa-github">
+    </i>
+   </a>
+  </nav>
+  <main class="container" id="contenido">
+   <div class="hero-layout">
+    <header>
+     <div class="logo-container">
+      <div class="logo">
+       <i class="fas fa-bolt">
+       </i>
+      </div>
+     </div>
+     <h1>
+      Tus servicios, siempre a la vista.
+     </h1>
+     <p class="subtitle">
+      Plataforma profesional de monitorización de servicios en tiempo real.
+                Dashboard web moderno con WebSocket, notificaciones inteligentes y
+                copias de seguridad de tu configuración.
+     </p>
+     <div class="version-badge">
+      v2.10.1 · Open source · Self-hosted
+     </div>
+     <div class="hero-actions">
+      <a class="cta-button" href="#instalacion">
+       Empezar a monitorear
+      </a>
+      <a class="text-link" href="#funcionalidades">
+       Explorar funcionalidades
+      </a>
+     </div>
+     <p class="hero-note">
+      En tu infraestructura. Con tus datos. Licencia MIT.
+     </p>
+    </header>
+    <figure aria-label="Vista ilustrativa del panel de monitorización" class="dashboard-preview">
+     <div class="preview-top">
+      <span>
+       <i aria-hidden="true" class="fas fa-bolt">
+       </i>
+       Uptime Aurora
+      </span>
+      <span class="live">
+       Conexión en vivo
+      </span>
+     </div>
+     <div class="preview-content">
+      <div class="preview-heading">
+       <h2>
+        Resumen de servicios
+       </h2>
+       <span>
+        Últimas 24 horas
+       </span>
+      </div>
+      <div class="preview-summary">
+       <div>
+        <strong>
+         3 / 3
+        </strong>
+        <span>
+         Servicios operativos
+        </span>
+       </div>
+       <div>
+        <strong>
+         99.98%
+        </strong>
+        <span>
+         Disponibilidad
+        </span>
+       </div>
+       <div>
+        <strong>
+         124 ms
+        </strong>
+        <span>
+         Latencia media
+        </span>
+       </div>
+      </div>
+      <div class="monitor-row">
+       <div class="monitor-name">
+        <strong>
+         Sitio web
+        </strong>
+        <span>
+         HTTPS
+        </span>
+       </div>
+       <span class="monitor-state">
+        Operativo
+       </span>
+       <div aria-hidden="true" class="heartbeat">
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+       </div>
+       <span class="latency">
+        124 ms
+       </span>
+      </div>
+      <div class="monitor-row">
+       <div class="monitor-name">
+        <strong>
+         API de producción
+        </strong>
+        <span>
+         HTTPS
+        </span>
+       </div>
+       <span class="monitor-state">
+        Operativo
+       </span>
+       <div aria-hidden="true" class="heartbeat">
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+       </div>
+       <span class="latency">
+        86 ms
+       </span>
+      </div>
+      <div class="monitor-row">
+       <div class="monitor-name">
+        <strong>
+         Base de datos
+        </strong>
+        <span>
+         TCP
+        </span>
+       </div>
+       <span class="monitor-state">
+        Operativo
+       </span>
+       <div aria-hidden="true" class="heartbeat">
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+        <span>
+        </span>
+       </div>
+       <span class="latency">
+        12 ms
+       </span>
+      </div>
+      <div class="preview-foot">
+       <span>
+        HTTP(s) · TCP · DNS
+       </span>
+       <span>
+        Actualización por WebSocket
+       </span>
+      </div>
+     </div>
+     <figcaption>
+      Vista ilustrativa del dashboard · Datos de ejemplo
+     </figcaption>
+    </figure>
+   </div>
+   <section aria-label="Código fuente" class="hero">
+    <a class="cta-button" href="https://github.com/gmolina75/uptime-aurora">
+     <i class="fab fa-github">
+     </i>
+     Ver en GitHub
+    </a>
+   </section>
+   <section class="section-title" id="funcionalidades">
+    <h2>
+     Características Principales
+    </h2>
+    <p>
+     De la primera comprobación a la comunicación de un incidente: conoce lo que ya puedes hacer con Uptime Aurora.
+    </p>
+   </section>
+   <div class="features-grid">
+    <div class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-bolt">
+      </i>
+     </div>
+     <h3>
+      Monitoreo en Tiempo Real
+     </h3>
+     <p>
+      6 tipos de monitores: HTTP(s), TCP Port, Ping, DNS, Keyword y Push Heartbeat.
+                Gráficos interactivos de latencia y estadísticas de uptime.
+     </p>
     </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const cards = document.querySelectorAll('.feature-card');
-            cards.forEach((card, index) => {
-                card.style.opacity = '0';
-                card.style.transform = 'translateY(30px)';
-                setTimeout(() => {
-                    card.style.transition = 'all 0.6s cubic-bezier(0.25, 0.8, 0.25, 1)';
-                    card.style.opacity = '1';
-                    card.style.transform = 'translateY(0)';
-                }, 100 * (index + 1));
-            });
-            
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        entry.target.style.opacity = '1';
-                        entry.target.style.transform = 'translateY(0)';
-                    }
-                });
-            }, { threshold: 0.1 });
-        });
-    </script>
-</body>
+    <div class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-wave-square">
+      </i>
+     </div>
+     <h3>
+      WebSocket Instantáneo
+     </h3>
+     <p>
+      Conexión bidireccional para actualizaciones en tiempo real.
+                Estado actualizado al instante sin recargar la página.
+     </p>
+    </div>
+    <div class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-bell">
+      </i>
+     </div>
+     <h3>
+      Notificaciones Inteligentes
+     </h3>
+     <p>
+      Alertas a Discord, Slack, Telegram, Webhooks, Email SMTP y MQTT. Configuración por canal, pruebas de envío y plantillas personalizadas.
+     </p>
+    </div>
+    <div class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-shield-alt">
+      </i>
+     </div>
+     <h3>
+      Seguridad Enterprise
+     </h3>
+     <p>
+      Autenticación JWT, hashing Bcrypt, rate limiting por IP, validación de URLs
+                y protección XSS. SECRET_KEY configurable con validación estricta.
+     </p>
+    </div>
+    <div class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-database">
+      </i>
+     </div>
+     <h3>
+      Base de Datos Flexible
+     </h3>
+     <p>
+      SQLite con WAL (por defecto) o PostgreSQL opcional. Migraciones con Alembic
+                y backup/restauración de configuración en JSON.
+     </p>
+    </div>
+    <div class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-code">
+      </i>
+     </div>
+     <h3>
+      100% Python
+     </h3>
+     <p>
+      FastAPI, SQLAlchemy Async y asyncio. Sin Node.js ni build chains.
+                Instalación con un solo comando: pip install -r requirements.txt
+     </p>
+    </div>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-globe">
+      </i>
+     </div>
+     <h3>
+      Páginas de estado públicas
+     </h3>
+     <p>
+      Comparte el estado en /status/&lt;slug&gt;. Personaliza tema, CSS, etiquetas y visibilidad de certificados SSL.
+     </p>
+    </article>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-bullhorn">
+      </i>
+     </div>
+     <h3>
+      Gestión de incidentes
+     </h3>
+     <p>
+      Publica avisos globales o asociados a una página de estado, con estilos y opción de fijarlos para destacar actualizaciones.
+     </p>
+    </article>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-calendar-check">
+      </i>
+     </div>
+     <h3>
+      Mantenimiento programado
+     </h3>
+     <p>
+      Define ventanas por monitor con inicio, fin y motivo. Las comprobaciones continúan y las notificaciones se silencian durante la ventana.
+     </p>
+    </article>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-certificate">
+      </i>
+     </div>
+     <h3>
+      Certificados SSL
+     </h3>
+     <p>
+      Consulta los días de validez restantes y los detalles del certificado. Configura el umbral de aviso de vencimiento.
+     </p>
+    </article>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-chart-line">
+      </i>
+     </div>
+     <h3>
+      Métricas e histórico
+     </h3>
+     <p>
+      Disponibilidad de 24 horas, 7 y 30 días, latencia media y percentiles p50/p95. Gráficos interactivos y barras de heartbeats.
+     </p>
+    </article>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-sliders-h">
+      </i>
+     </div>
+     <h3>
+      Comprobaciones a tu medida
+     </h3>
+     <p>
+      Intervalos, tiempos de espera y reintentos; método, cabeceras, cuerpo y códigos HTTP aceptados. DNS configurable y puertos TCP/UDP.
+     </p>
+    </article>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-filter">
+      </i>
+     </div>
+     <h3>
+      Organización de monitores
+     </h3>
+     <p>
+      Busca por nombre o URL, filtra por estado y utiliza etiquetas. Pausa, reanuda, ejecuta comprobaciones manuales o limpia el historial.
+     </p>
+    </article>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-bell-slash">
+      </i>
+     </div>
+     <h3>
+      Control de alertas
+     </h3>
+     <p>
+      Configura umbrales de lentitud, detección de anomalías N de M y horarios de monitoreo por días y horas. Asigna canales por monitor y envía pruebas.
+     </p>
+    </article>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-users">
+      </i>
+     </div>
+     <h3>
+      Usuarios y permisos
+     </h3>
+     <p>
+      Gestiona administradores y usuarios, activa o desactiva cuentas y cambia contraseñas. Acceso administrativo para las opciones sensibles.
+     </p>
+    </article>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-clipboard-list">
+      </i>
+     </div>
+     <h3>
+      Registro de auditoría
+     </h3>
+     <p>
+      Consulta acciones con usuario, detalle, dirección IP y fecha. Un historial administrativo para dar seguimiento a los cambios.
+     </p>
+    </article>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-map-marked-alt">
+      </i>
+     </div>
+     <h3>
+      Mapa y retención de datos
+     </h3>
+     <p>
+      Ubica monitores con región y coordenadas en el mapa de red. Ajusta la retención del historial globalmente o por monitor.
+     </p>
+    </article>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-adjust">
+      </i>
+     </div>
+     <h3>
+      Una interfaz a tu medida
+     </h3>
+     <p>
+      Temas oscuro y claro, español e inglés, preferencias de idioma y zona horaria por usuario. Ayuda integrada en el panel.
+     </p>
+    </article>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-exchange-alt">
+      </i>
+     </div>
+     <h3>
+      API REST y WebSockets
+     </h3>
+     <p>
+      Integra la gestión de monitores, métricas, notificaciones, páginas de estado e incidentes. Recibe actualizaciones en vivo sin recargar.
+     </p>
+    </article>
+    <article class="feature-card">
+     <div class="feature-icon">
+      <i aria-hidden="true" class="fas fa-box">
+      </i>
+     </div>
+     <h3>
+      Despliegue y recuperación
+     </h3>
+     <p>
+      Ejecuta con Python o Docker y Docker Compose en Linux, macOS o Windows. Exporta e importa la configuración en JSON.
+     </p>
+    </article>
+   </div>
+   <section aria-label="Datos del proyecto" class="stats">
+    <div class="stat-item">
+     <div class="stat-number">
+      6
+     </div>
+     <div class="stat-label">
+      Tipos de Monitores
+     </div>
+    </div>
+    <div class="stat-item">
+     <div class="stat-number">
+      6
+     </div>
+     <div class="stat-label">
+      Canales de Notificación
+     </div>
+    </div>
+    <div class="stat-item">
+     <div class="stat-number">
+      100%
+     </div>
+     <div class="stat-label">
+      Código Open Source
+     </div>
+    </div>
+    <div class="stat-item">
+     <div class="stat-number">
+      MIT
+     </div>
+     <div class="stat-label">
+      Licencia Permisiva
+     </div>
+    </div>
+   </section>
+   <section class="installation" id="instalacion">
+    <div>
+     <h2>
+      Tu monitoreo comienza aquí.
+     </h2>
+     <p>
+      Python 3.10 o superior. También disponible con Docker.
+     </p>
+     <a class="cta-button" href="https://github.com/gmolina75/uptime-aurora#-inicio-rápido">
+      Ver guía de instalación
+     </a>
+    </div>
+    <pre aria-label="Comandos de instalación"><code>git clone https://github.com/gmolina75/uptime-aurora.git
+cd uptime-aurora
+pip install -r requirements.txt
+python run.py</code></pre>
+    <p class="installation-note">
+     Abre http://localhost:3001 y crea tu cuenta de administrador en el asistente inicial. Sigue la guía para preparar tu entorno y configurar producción.
+    </p>
+   </section>
+   <footer>
+    <p>
+     Uptime Aurora - Monitorización de servicios en tiempo real
+    </p>
+    <div class="license-badge">
+     MIT License | Hecho con ❤️ para la comunidad
+    </div>
+   </footer>
+  </main>
+ </body>
 </html>
