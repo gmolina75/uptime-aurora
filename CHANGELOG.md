@@ -9,6 +9,14 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.8.1] - 2026-11-21
+
+### Documentación
+
+- Se añaden instrucciones de instalación detalladas por sistema operativo
+  (Linux, macOS, Windows, Docker) al README.md, con pasos específicos para
+  cada plataforma y comandos de ejemplo.
+
 ## [2.8.0] - 2026-09-30
 
 ### Añadido
