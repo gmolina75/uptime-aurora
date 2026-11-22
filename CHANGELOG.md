@@ -9,6 +9,13 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.11.2] - 2026-11-21
+
+### Mantenimiento
+
+- Landing consolidada en un único HTML con CSS y JavaScript incrustados, conservando diseño, catálogo, demo y guía interactiva.
+- Fuentes e iconos también incrustados para abrir y distribuir la página sin archivos auxiliares ni conexión a CDN. Eliminados los archivos CSS/JS sustituidos y actualizadas las instrucciones.
+
 ## [2.11.1] - 2026-11-21
 
 ### Mantenimiento

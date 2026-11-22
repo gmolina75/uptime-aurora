@@ -38,8 +38,7 @@ python -m http.server 3002 --directory landingpage
 
 ```
 landingpage/
-├── index.html          # Landing page principal
-├── styles.css          # Estilos responsive
+├── index.html          # HTML único: estilos, fuentes, iconos y JavaScript incrustados
 └── README.md           # Este archivo
 ```
 
@@ -49,7 +48,7 @@ Editando `index.html`:
 - **Cambiar el logo**: Modificar el contenido del div `.logo`
 - **Actualizar enlaces de GitHub**: Buscar `github.com/gmolina75/uptime-aurora`
 - **Modificar descripción**: Meta tags en `<head>`
-- **Cambiar colores**: Variables CSS en `styles.css` → `:root` (`--primary`, `--secondary`, etc.)
+- **Cambiar colores**: Variables CSS del bloque `<style>` → `:root` (`--primary`, `--secondary`, etc.)
 
 ## ✨ Características del Diseño
 
@@ -57,7 +56,7 @@ Editando `index.html`:
 - Vista ilustrativa del panel con datos de ejemplo, sin conexión a servicios reales.
 - Catálogo de funcionalidades existentes y acceso a instalación y documentación.
 - Diseño responsive, navegación por teclado y soporte para movimiento reducido.
-- Contenido visible sin JavaScript; fuentes e iconos desde CDN.
+- Contenido visible sin JavaScript; estilos, fuentes e iconos incrustados, sin dependencias de CDN.
 
 ## 🔗 Enlaces Relevantes
 
@@ -72,4 +71,6 @@ MIT License - Libre para uso comercial y personal.
 
 La sección `#demo` permite seleccionar servicios, filtrar estados, simular una caída o recuperación, pausar y restablecer los datos. La guía `#primer-monitor` incluye un formulario de práctica que añade un monitor HTTP(s) a esa demo. Todos los datos y métricas son ficticios, solo viven en memoria y desaparecen al recargar. No se realizan comprobaciones de red ni se envían alertas.
 
-La interacción vive en `demo.js`, sin dependencias adicionales. Sin JavaScript permanecen disponibles el catálogo, los pasos de la guía y la instalación.
+La interacción vive en el bloque `<script>` de `index.html`, sin archivos adicionales. Sin JavaScript permanecen disponibles el catálogo, los pasos de la guía y la instalación.
+
+Para publicar la landing solo necesitas copiar `index.html`. También puedes abrirlo directamente en el navegador, sin servidor ni conexión para cargar sus recursos visuales.
