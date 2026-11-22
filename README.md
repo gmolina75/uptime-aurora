@@ -15,7 +15,7 @@ Monitoreo de disponibilidad, alertas y páginas de estado en tu propia infraestr
 [![SQLite WAL](https://img.shields.io/badge/SQLite-WAL%20Async-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/Versión-2.11.4-cyan?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Versión-2.12.0-cyan?style=for-the-badge)](CHANGELOG.md)
 [![CI](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml/badge.svg)](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml)
 [![Deploy](https://github.com/gmolina75/uptime-aurora/actions/workflows/deploy.yml/badge.svg)](https://github.com/gmolina75/uptime-aurora/actions/workflows/deploy.yml)
 
@@ -233,7 +233,7 @@ source venv/bin/activate
 # 4. Instalar dependencias
 pip install -r requirements.txt
 
-# 5. Generar SECRET_KEY (imprescinding)
+# 5. Generar SECRET_KEY (imprescindible)
 export SECRET_KEY=$(openssl rand -hex 64)
 
 # 6. Ejecutar
@@ -293,12 +293,12 @@ python run.py
 # Acceder: http://localhost:3001
 ```
 
-#### Método 2: Script de instalación automático
+#### Método 2: Script incluido en el repositorio
 
 ```powershell
-# Descargar y ejecutar el script de instalación
-Invoke-WebRequest -Uri "https://github.com/gmolina75/uptime-aurora/raw/main/tools/install-windows.ps1" -OutFile "install.ps1"
-.\install.ps1
+# Generar .env de producción y arrancar el servidor
+.\tools\create-production-env.ps1
+.\start.bat
 ```
 
 ### 🐳 Alternativa: Docker (Todos los OS)
@@ -429,7 +429,6 @@ Uptime Aurora despacha notificaciones automáticas ante transiciones de estado (
 | **Telegram** | `Bot Token`, `Chat ID` | Mensajes HTML con emojis de estado, botón **Auto-detect Chat ID** y soporte de `message_thread_id` (foros/temas). |
 | **Webhook Genérico** | `URL` | Payload JSON con información completa del monitor y evento para integración con sistemas propios. |
 | **Email (SMTP)** | `Host`, `Port`, `User`, `Password`, `To Email` | Correo electrónico con plantilla HTML profesional y soporte TLS/STARTTLS. |
-| **MQTT** | Broker, puerto, topic, credenciales opcionales y QoS | Publicación de alertas en JSON, con opción de TLS. |
 | **MQTT Broker** | `Host`, `Port`, `Topic` | Publica alertas en formato JSON en el topic configurado, con autenticación opcional, QoS 0-2 y soporte TLS. |
 
 ---
@@ -477,9 +476,9 @@ Uptime Aurora incluye una API REST completa documentada automáticamente con Swa
 | `GET/POST` | `/api/settings` | Configuración del sistema (clave/valor) | JWT |
 | `GET` | `/api/backup/export` | Descarga copia de seguridad en JSON | JWT |
 | `POST` | `/api/backup/import` | Restaura configuración desde un archivo JSON | JWT |
-| `GET` | `/api/ws` | WebSocket en tiempo real (heartbeats, status changes) | Pública* |
+| `GET` | `/api/ws` | WebSocket en tiempo real (heartbeats, status changes) | JWT (`?token=`) |
 
-<small>*El WebSocket no exige token; los datos sensibles llegan solo vía las rutas JWT.</small>
+<small>*El WebSocket exige un token JWT válido mediante parámetro `?token=<jwt>` o cabecera `Authorization: Bearer`.</small>
 
 ### WebSocket en Tiempo Real (`/api/ws`)
 
@@ -665,10 +664,10 @@ python -m pytest -v
 La suite cubre autenticación, monitores, notificaciones, páginas de estado, mantenimiento, permisos, auditoría y otras funciones. Los tests utilizan una base de datos temporal.
 
 ```text
-51 passed
+56 passed
 ```
 
-Resultado verificado durante la actualización a la versión 2.11.1; el tiempo de ejecución depende del entorno.
+Resultado verificado durante la actualización a la versión 2.12.0; el tiempo de ejecución depende del entorno.
 
 > 🔧 Los tests corren contra una **base de datos temporal aislada**
 > (`tests/conftest.py`), por lo que nunca contaminan tu `data/`

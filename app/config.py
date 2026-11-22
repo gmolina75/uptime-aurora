@@ -97,7 +97,7 @@ def _validate_secret_key() -> str:
 
 class Settings(BaseModel):
     app_name: str = "Uptime Aurora"
-    app_version: str = "2.11.4"
+    app_version: str = "2.12.0"
     secret_key: str = ""
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
@@ -107,7 +107,8 @@ class Settings(BaseModel):
     db_path: Path = DATA_DIR / "uptime_aurora.db" if not IS_POSTGRES else None
     database_url: str = DATABASE_URL
     default_ping_interval: int = 60  # seconds
-    max_heartbeats_per_monitor: int = 1000  # retention limit for fast queries
+    # Optional hard cap per monitor (0 = disabled; retention is controlled by heartbeat_retention_days)
+    max_heartbeats_per_monitor: int = int(os.getenv("MAX_HEARTBEATS_PER_MONITOR", "0"))
     heartbeat_retention_days: int = int(os.getenv("HEARTBEAT_RETENTION_DAYS", "30"))  # purge older heartbeats
     cors_origins: List[str] = [
         o.strip() for o in os.getenv(

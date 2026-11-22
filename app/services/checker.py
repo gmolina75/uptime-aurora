@@ -1,5 +1,6 @@
 import asyncio
 import json
+import platform
 import re
 import socket
 import ssl
@@ -9,8 +10,17 @@ from typing import Dict, Any, Optional, Tuple
 from urllib.parse import urlparse
 
 import aiohttp
+from cryptography import x509
 import dns.asyncresolver
 import dns.resolver
+
+from app.config import settings
+
+# Cache SSL expiry lookups per (hostname, port) to avoid a second TLS handshake
+# on every check for healthy certificates.
+_SSL_CACHE_TTL_SECONDS = 6 * 3600  # 6 hours for certs with > 14 days remaining
+_SSL_CACHE_NEAR_TTL_SECONDS = 300  # 5 minutes for expiring/expired certs
+_ssl_expiry_cache: Dict[Tuple[str, int], Tuple[float, Optional[int]]] = {}
 
 
 def parse_status_codes(codes_str: Optional[str]) -> set[int]:
@@ -34,8 +44,28 @@ def parse_status_codes(codes_str: Optional[str]) -> set[int]:
     return result if result else set(range(200, 300))
 
 
+def _parse_der_cert_expiry_days(der_bytes: bytes) -> Optional[int]:
+    """Extract remaining days (negative if expired) from a DER-encoded X.509 certificate."""
+    cert = x509.load_der_x509_certificate(der_bytes)
+    not_after = getattr(cert, "not_valid_after_utc", None)
+    if not_after is None:
+        not_after = cert.not_valid_after.replace(tzinfo=timezone.utc)
+    now = datetime.now(timezone.utc)
+    return (not_after - now).days
+
+
+def _fetch_peer_cert_der(hostname: str, port: int = 443, timeout: float = 5.0) -> Optional[bytes]:
+    """Fetch raw DER certificate without verification (used when cert is expired/self-signed)."""
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    with socket.create_connection((hostname, port), timeout=timeout) as sock:
+        with ctx.wrap_socket(sock, server_hostname=hostname) as ssock:
+            return ssock.getpeercert(binary_form=True)
+
+
 def get_ssl_expiry_days(hostname: str, port: int = 443, timeout: float = 5.0) -> Optional[int]:
-    """Retrieve remaining days for SSL certificate on host."""
+    """Retrieve remaining days for SSL certificate on host (negative if expired)."""
     try:
         context = ssl.create_default_context()
         with socket.create_connection((hostname, port), timeout=timeout) as sock:
@@ -47,10 +77,36 @@ def get_ssl_expiry_days(hostname: str, port: int = 443, timeout: float = 5.0) ->
                 # Format: 'May 26 12:00:00 2026 GMT'
                 expire_date = datetime.strptime(not_after_str, "%b %d %H:%M:%S %Y %Z").replace(tzinfo=timezone.utc)
                 now = datetime.now(timezone.utc)
-                days_left = (expire_date - now).days
-                return days_left
+                return (expire_date - now).days
+    except ssl.SSLCertVerificationError:
+        # Certificate may be expired or self-signed; inspect raw DER so expired certs
+        # still report negative days_left and trigger critical SSL alerts.
+        try:
+            der = _fetch_peer_cert_der(hostname, port, timeout)
+            if der:
+                return _parse_der_cert_expiry_days(der)
+        except Exception:
+            return None
+        return None
     except Exception:
         return None
+
+
+def get_cached_ssl_expiry_days(hostname: str, port: int = 443, timeout: float = 5.0) -> Optional[int]:
+    """Cached wrapper around get_ssl_expiry_days to avoid redundant TLS handshakes."""
+    key = (hostname.lower(), port)
+    now_mono = time.monotonic()
+    cached = _ssl_expiry_cache.get(key)
+    if cached is not None:
+        expires_at, days = cached
+        if now_mono < expires_at:
+            return days
+
+    days = get_ssl_expiry_days(hostname, port, timeout)
+    if days is not None:
+        ttl = _SSL_CACHE_TTL_SECONDS if days > 14 else _SSL_CACHE_NEAR_TTL_SECONDS
+        _ssl_expiry_cache[key] = (now_mono + ttl, days)
+    return days
 
 
 def get_ssl_certificate_details(hostname: str, port: int = 443, timeout: float = 5.0) -> Optional[dict]:
@@ -126,6 +182,26 @@ def get_ssl_certificate_details(hostname: str, port: int = 443, timeout: float =
 
 
 class CheckerService:
+    _session: Optional[aiohttp.ClientSession] = None
+    _session_loop: Optional[asyncio.AbstractEventLoop] = None
+
+    @classmethod
+    def _get_session(cls) -> aiohttp.ClientSession:
+        """Return a reusable aiohttp.ClientSession bound to the current event loop."""
+        loop = asyncio.get_running_loop()
+        if cls._session is None or cls._session.closed or cls._session_loop is not loop:
+            connector = aiohttp.TCPConnector(limit=100, ttl_dns_cache=300)
+            cls._session = aiohttp.ClientSession(connector=connector)
+            cls._session_loop = loop
+        return cls._session
+
+    @classmethod
+    async def close_session(cls) -> None:
+        """Close the shared aiohttp.ClientSession on application shutdown."""
+        if cls._session is not None and not cls._session.closed:
+            await cls._session.close()
+        cls._session = None
+        cls._session_loop = None
 
     @staticmethod
     async def check_http(
@@ -157,14 +233,14 @@ class CheckerService:
 
         # Set standard User-Agent if none provided
         if "User-Agent" not in parsed_headers and "user-agent" not in parsed_headers:
-            parsed_headers["User-Agent"] = "UptimeAurora/1.0 (+https://github.com/louislam/uptime-kuma-python)"
+            parsed_headers["User-Agent"] = f"UptimeAurora/{settings.app_version} (+https://github.com/gmolina75/uptime-aurora)"
 
         ssl_days = None
         parsed_url = urlparse(url)
         if parsed_url.scheme == "https" and check_cert and parsed_url.hostname:
             try:
                 port = parsed_url.port or 443
-                ssl_days = await asyncio.to_thread(get_ssl_expiry_days, parsed_url.hostname, port, 5.0)
+                ssl_days = await asyncio.to_thread(get_cached_ssl_expiry_days, parsed_url.hostname, port, 5.0)
             except Exception:
                 pass
 
@@ -175,31 +251,32 @@ class CheckerService:
             # SSL verification setting for aiohttp
             ssl_context = None if check_cert else False
 
-            async with aiohttp.ClientSession(timeout=timeout) as session:
-                req_kwargs: Dict[str, Any] = {
-                    "headers": parsed_headers,
-                    "ssl": ssl_context,
-                    "allow_redirects": True,
-                }
-                if body and method.upper() in ["POST", "PUT", "PATCH"]:
-                    req_kwargs["data"] = body
+            session = CheckerService._get_session()
+            req_kwargs: Dict[str, Any] = {
+                "headers": parsed_headers,
+                "ssl": ssl_context,
+                "allow_redirects": True,
+                "timeout": timeout,
+            }
+            if body and method.upper() in ["POST", "PUT", "PATCH"]:
+                req_kwargs["data"] = body
 
-                async with session.request(method.upper(), url, **req_kwargs) as resp:
-                    resp_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
-                    status_code = resp.status
+            async with session.request(method.upper(), url, **req_kwargs) as resp:
+                resp_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
+                status_code = resp.status
 
-                    # Check HTTP status code
-                    if status_code not in valid_codes:
-                        return False, resp_time_ms, f"HTTP {status_code} {resp.reason}", ssl_days
+                # Check HTTP status code
+                if status_code not in valid_codes:
+                    return False, resp_time_ms, f"HTTP {status_code} {resp.reason}", ssl_days
 
-                    # Check keyword if specified
-                    if keyword:
-                        text_content = await resp.text(errors="ignore")
-                        if keyword not in text_content:
-                            return False, resp_time_ms, f"HTTP {status_code} - Keyword '{keyword}' not found", ssl_days
-                        return True, resp_time_ms, f"HTTP {status_code} - Keyword match OK", ssl_days
+                # Check keyword if specified
+                if keyword:
+                    text_content = await resp.text(errors="ignore")
+                    if keyword not in text_content:
+                        return False, resp_time_ms, f"HTTP {status_code} - Keyword '{keyword}' not found", ssl_days
+                    return True, resp_time_ms, f"HTTP {status_code} - Keyword match OK", ssl_days
 
-                    return True, resp_time_ms, f"HTTP {status_code} {resp.reason}", ssl_days
+                return True, resp_time_ms, f"HTTP {status_code} {resp.reason}", ssl_days
 
         except aiohttp.ClientConnectorCertificateError as e:
             resp_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
@@ -305,8 +382,6 @@ class CheckerService:
         clean_host = host.replace("http://", "").replace("https://", "").split("/")[0].split(":")[0]
         start_time = time.perf_counter()
 
-        is_windows = socket.gethostname() is not None and hasattr(socket, "AF_INET")
-        import platform
         system_platform = platform.system().lower()
 
         if "windows" in system_platform:
@@ -344,6 +419,10 @@ class CheckerService:
                 reader, writer = await asyncio.wait_for(conn, timeout=timeout_seconds)
                 resp_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
                 writer.close()
+                try:
+                    await writer.wait_closed()
+                except Exception:
+                    pass
                 return True, resp_time_ms, f"TCP Echo OK ({resp_time_ms:.1f}ms)"
             except Exception as e:
                 resp_time_ms = round((time.perf_counter() - start_time) * 1000, 2)

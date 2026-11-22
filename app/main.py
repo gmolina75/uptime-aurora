@@ -11,6 +11,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.database import init_db, AsyncSessionLocal
 from app.services.scheduler import scheduler
+from app.services.checker import CheckerService
 from app.core.security_headers import SecurityHeadersMiddleware
 from app.api import (
     auth,
@@ -34,8 +35,9 @@ async def lifespan(app: FastAPI):
     await init_db()
     await scheduler.start()
     yield
-    # Shutdown: Stop Scheduler
+    # Shutdown: Stop Scheduler & close shared HTTP session
     await scheduler.stop()
+    await CheckerService.close_session()
 
 app = FastAPI(
     title=settings.app_name,
