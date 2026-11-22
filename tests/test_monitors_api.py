@@ -107,9 +107,10 @@ async def test_monitors_udp_protocol_and_schedule_roundtrip():
         payload = {
             "name": "UDP NTP",
             "type": "port",
-            "url": "time.google.com",
+            "url": "127.0.0.1",
             "port": 123,
             "protocol": "udp",
+            "timeout": 1,
             "interval": 60,
             "schedule_enabled": True,
             "schedule_start": 22,

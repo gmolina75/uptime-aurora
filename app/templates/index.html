@@ -57,7 +57,11 @@
   <!-- Toast Notification Alerts Container -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
-  <!-- App Script -->
+  <!-- App Scripts (modular, zero build chain) -->
+  <script src="/static/js/i18n.js?v={{ app_version }}"></script>
+  <script src="/static/js/utils.js?v={{ app_version }}"></script>
+  <script src="/static/js/api.js?v={{ app_version }}"></script>
+  <script src="/static/js/ws.js?v={{ app_version }}"></script>
   <script src="/static/js/app.js?v={{ app_version }}"></script>
 </body>
 </html>

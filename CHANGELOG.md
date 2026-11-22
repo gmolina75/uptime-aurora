@@ -9,13 +9,35 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.12.0] - 2026-11-22
+
+### Añadido
+
+- **Autenticación JWT en WebSockets (`/api/ws`)**: valida el token vía `?token=<jwt>` o cabecera `Authorization: Bearer`, rechazando clientes no autenticados con código `1008`, y actualizado el cliente frontend para enviar el token y detener reconexiones tras cerrar sesión.
+- **Backup & Restore completo con remapeo de IDs**: exportación e importación de todos los campos extendidos de monitores (`protocol`, `tags`, `slow_threshold_ms`, `ssl_warn_days`, `ndm_*`, `schedule_*`, `push_token`), incidentes, ventanas de mantenimiento, vínculos monitor-notificación y configuración del sistema, remapeando automáticamente los IDs en `status_pages.monitors_json`.
+- **Docker endurecido**: añadido `.dockerignore`, ejecución con usuario no-root (`aurora`) y `HEALTHCHECK` sobre `/api/health`.
+- **CI ampliado**: `requirements-dev.txt` separado de producción, verificación de sintaxis JS (`node --check`) en todos los módulos y comprobación automática de consistencia de versión (`app/config.py`, `README.md`, `CHANGELOG.md`).
+
+### Corregido
+
+- **Alertas de latencia (`slow_threshold_ms`)**: corregido error de indentación en `app/services/scheduler.py` que impedía disparar alertas de lentitud y recuperación cuando el monitor permanecía en estado `UP`.
+- **Retención de historial vs. tope por cantidad**: `max_heartbeats_per_monitor` pasa a ser opcional (`0` por defecto, configurable con `MAX_HEARTBEATS_PER_MONITOR`) para no truncar a ~16 h los historiales y métricas de 24 h / 30 días configurados con `heartbeat_retention_days`.
+- **Certificados SSL expirados**: `get_ssl_expiry_days` ahora inspecciona el certificado DER con `cryptography.x509` cuando falla la verificación TLS, devolviendo días negativos y disparando correctamente las alertas críticas de expiración.
+- **SQLite `PRAGMA foreign_keys` por conexión**: aplicado mediante listener `connect` en `app/database.py` junto con `PRAGMA busy_timeout = 5000`.
+
+### Mantenimiento
+
+- **Rendimiento del motor y API**: sesión `aiohttp.ClientSession` compartida con cierre limpio en `lifespan`, caché TTL para consultas de expiración SSL, carga perezosa de notificaciones/mantenimiento en el scheduler, y eliminación de consulta N+1 en `GET /api/monitors` usando `ROW_NUMBER()`.
+- **Frontend modularizado sin build chain**: extraídos `i18n.js`, `utils.js`, `api.js` y `ws.js` desde `app.js`.
+- **Limpieza**: eliminado `passlib[bcrypt]` no utilizado en `requirements.txt`, actualizado `User-Agent` en `checker.py`, corregido test UDP lento en `tests/test_monitors_api.py` y corregidas erratas/duplicados en `README.md`.
+
 ## [2.11.4] - 2026-11-22
 
 ### Mantenimiento
 
 - Metadatos de la landing mejorados: título, descripción, palabras clave relacionadas con las funcionalidades reales, autoría, tema del navegador y favicon incrustado.
 - URL canónica y `og:url` configuradas para `https://aurorasi.com/uptimeaurora.html`.
-- Etiquetas Open Graph y Twitter Card con portada pública, dimensiones y texto alternativo, disponibles en el HTML sin ejecutar JavaScript. Portada incorporada al repositorio para que los servicios de vista previa puedan descargarla.
+- Etiquetas Open Graph y Twitter Card con portada pública, dimensiones y texto alternativo, disponibles en el HTML sin ejecutar JavaScript. Portada ligera incorporada al repositorio para publicar como `https://aurorasi.com/aurora-social.png`; instrucciones de publicación incluidas.
 
 ## [2.11.3] - 2026-11-21
 

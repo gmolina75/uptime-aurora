@@ -4,7 +4,7 @@ from typing import List, Optional
 from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc, delete, update
+from sqlalchemy import select, desc, delete, update, func
 
 from app.database import get_db
 from app.models.monitor import Monitor, MonitorStatus, MonitorType
@@ -35,18 +35,34 @@ async def list_monitors(
     now = datetime.now(timezone.utc)
 
     # Bulk uptime (24h & 30d) for all monitors in two aggregate queries
-    uptime_map = await uptime_stats(db, (m.id for m in monitors), now)
+    monitor_ids = [m.id for m in monitors]
+    uptime_map = await uptime_stats(db, monitor_ids, now)
+
+    # Bulk fetch last 50 heartbeats per monitor in a single window-function query (no N+1)
+    recent_hbs_map: dict[int, list[Heartbeat]] = {mid: [] for mid in monitor_ids}
+    if monitor_ids:
+        rn = (
+            func.row_number()
+            .over(partition_by=Heartbeat.monitor_id, order_by=(desc(Heartbeat.timestamp), desc(Heartbeat.id)))
+            .label("rn")
+        )
+        ranked = (
+            select(Heartbeat.id.label("hb_id"), rn)
+            .where(Heartbeat.monitor_id.in_(monitor_ids))
+            .subquery()
+        )
+        hb_res = await db.execute(
+            select(Heartbeat)
+            .join(ranked, Heartbeat.id == ranked.c.hb_id)
+            .where(ranked.c.rn <= 50)
+            .order_by(Heartbeat.monitor_id.asc(), Heartbeat.timestamp.asc(), Heartbeat.id.asc())
+        )
+        for hb in hb_res.scalars().all():
+            recent_hbs_map[hb.monitor_id].append(hb)
 
     out = []
     for m in monitors:
-        # Fetch last 50 heartbeats
-        hb_res = await db.execute(
-            select(Heartbeat)
-            .where(Heartbeat.monitor_id == m.id)
-            .order_by(desc(Heartbeat.timestamp))
-            .limit(50)
-        )
-        recent_hbs = list(reversed(hb_res.scalars().all()))
+        recent_hbs = recent_hbs_map.get(m.id, [])
 
         stats = uptime_map.get(m.id, {"uptime_24h": 100.0, "uptime_30d": 100.0})
 

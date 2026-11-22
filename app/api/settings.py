@@ -7,9 +7,10 @@ from sqlalchemy import select, delete
 
 from app.database import get_db
 from app.models.monitor import Monitor
-from app.models.notification import Notification
+from app.models.notification import Notification, MonitorNotification
 from app.models.status_page import StatusPage
 from app.models.incident import Incident
+from app.models.maintenance import Maintenance
 from app.models.setting import Setting
 from app.core.dependencies import get_current_admin
 from app.config import settings
@@ -83,14 +84,16 @@ async def export_backup(
     current_user = Depends(get_current_admin)
 ):
     """Export complete configuration as JSON backup."""
-    # Export Monitors
+    # Export Monitors (all configuration fields + original id for relationship remapping)
     monitors_res = await db.execute(select(Monitor))
     monitors = [
         {
+            "id": m.id,
             "name": m.name,
             "type": m.type,
             "url": m.url,
             "port": m.port,
+            "protocol": m.protocol or "tcp",
             "keyword": m.keyword,
             "interval": m.interval,
             "retry_interval": m.retry_interval,
@@ -104,7 +107,18 @@ async def export_backup(
             "dns_resolve_type": m.dns_resolve_type,
             "dns_resolve_server": m.dns_resolve_server,
             "check_cert": m.check_cert,
+            "push_token": m.push_token,
             "description": m.description,
+            "tags": m.tags or "",
+            "slow_threshold_ms": m.slow_threshold_ms,
+            "ssl_warn_days": m.ssl_warn_days,
+            "ndm_enabled": m.ndm_enabled,
+            "ndm_threshold": m.ndm_threshold,
+            "ndm_window": m.ndm_window,
+            "schedule_enabled": m.schedule_enabled,
+            "schedule_start": m.schedule_start,
+            "schedule_end": m.schedule_end,
+            "schedule_days": m.schedule_days,
             "retention_days": m.retention_days,
             "region": m.region,
             "latitude": m.latitude,
@@ -116,6 +130,7 @@ async def export_backup(
     notif_res = await db.execute(select(Notification))
     notifications = [
         {
+            "id": n.id,
             "name": n.name,
             "type": n.type,
             "config": n.config,
@@ -124,10 +139,20 @@ async def export_backup(
         } for n in notif_res.scalars().all()
     ]
 
+    # Export per-monitor Notification links
+    mn_res = await db.execute(select(MonitorNotification))
+    monitor_notifications = [
+        {
+            "monitor_id": mn.monitor_id,
+            "notification_id": mn.notification_id,
+        } for mn in mn_res.scalars().all()
+    ]
+
     # Export Status Pages
     pages_res = await db.execute(select(StatusPage))
     status_pages = [
         {
+            "id": p.id,
             "slug": p.slug,
             "title": p.title,
             "description": p.description,
@@ -145,6 +170,7 @@ async def export_backup(
     inc_res = await db.execute(select(Incident))
     incidents = [
         {
+            "status_page_id": i.status_page_id,
             "title": i.title,
             "content": i.content,
             "style": i.style,
@@ -152,13 +178,32 @@ async def export_backup(
         } for i in inc_res.scalars().all()
     ]
 
+    # Export Maintenance Windows
+    maint_res = await db.execute(select(Maintenance))
+    maintenances = [
+        {
+            "monitor_id": mw.monitor_id,
+            "name": mw.name,
+            "start": mw.start.isoformat() if mw.start else None,
+            "end": mw.end.isoformat() if mw.end else None,
+            "active": mw.active,
+        } for mw in maint_res.scalars().all()
+    ]
+
+    # Export Custom Settings
+    settings_res = await db.execute(select(Setting))
+    custom_settings = {s.key: s.value for s in settings_res.scalars().all()}
+
     backup_data = {
         "version": settings.app_version,
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "monitors": monitors,
         "notifications": notifications,
+        "monitor_notifications": monitor_notifications,
         "status_pages": status_pages,
-        "incidents": incidents
+        "incidents": incidents,
+        "maintenances": maintenances,
+        "settings": custom_settings,
     }
 
     json_str = json.dumps(backup_data, indent=2)
@@ -174,21 +219,33 @@ async def import_backup(
     db: AsyncSession = Depends(get_db),
     current_user = Depends(get_current_admin)
 ):
-    """Import and restore backup JSON."""
+    """Import and restore backup JSON, remapping IDs for status pages, incidents, and links."""
     try:
         content = await file.read()
         data = json.loads(content.decode("utf-8"))
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Invalid JSON backup file: {str(e)}")
 
+    monitor_id_map: Dict[int, int] = {}
+    notif_id_map: Dict[int, int] = {}
+    page_id_map: Dict[int, int] = {}
+    imported_monitors = []
+
     # Import monitors
     if "monitors" in data and isinstance(data["monitors"], list):
         for m_data in data["monitors"]:
+            push_token = m_data.get("push_token")
+            if push_token:
+                exists_token = await db.scalar(select(Monitor.id).where(Monitor.push_token == push_token))
+                if exists_token is not None:
+                    push_token = None  # let model generate a unique token
+
             m = Monitor(
                 name=m_data.get("name", "Imported Monitor"),
                 type=m_data.get("type", "http"),
                 url=m_data.get("url"),
                 port=m_data.get("port"),
+                protocol=m_data.get("protocol", "tcp"),
                 keyword=m_data.get("keyword"),
                 interval=m_data.get("interval", 60),
                 retry_interval=m_data.get("retry_interval", 60),
@@ -203,16 +260,28 @@ async def import_backup(
                 dns_resolve_server=m_data.get("dns_resolve_server"),
                 check_cert=m_data.get("check_cert", True),
                 description=m_data.get("description"),
+                tags=m_data.get("tags", ""),
+                slow_threshold_ms=m_data.get("slow_threshold_ms"),
+                ssl_warn_days=m_data.get("ssl_warn_days"),
+                ndm_enabled=m_data.get("ndm_enabled", False),
+                ndm_threshold=m_data.get("ndm_threshold", 3),
+                ndm_window=m_data.get("ndm_window", 5),
+                schedule_enabled=m_data.get("schedule_enabled", False),
+                schedule_start=m_data.get("schedule_start"),
+                schedule_end=m_data.get("schedule_end"),
+                schedule_days=m_data.get("schedule_days", "1,2,3,4,5,6,7"),
                 retention_days=m_data.get("retention_days"),
                 region=m_data.get("region", ""),
                 latitude=m_data.get("latitude"),
                 longitude=m_data.get("longitude")
             )
+            if push_token:
+                m.push_token = push_token
             db.add(m)
-            await db.commit()
-            await db.refresh(m)
-            if m.active:
-                scheduler.update_monitor(m.id, active=True, interval=m.interval)
+            await db.flush()
+            if "id" in m_data and m_data["id"] is not None:
+                monitor_id_map[int(m_data["id"])] = m.id
+            imported_monitors.append(m)
 
     # Import notifications
     if "notifications" in data and isinstance(data["notifications"], list):
@@ -225,13 +294,32 @@ async def import_backup(
                 active=n_data.get("active", True)
             )
             db.add(n)
+            await db.flush()
+            if "id" in n_data and n_data["id"] is not None:
+                notif_id_map[int(n_data["id"])] = n.id
 
-    # Import status pages
+    # Import monitor-notification links with remapped IDs
+    if "monitor_notifications" in data and isinstance(data["monitor_notifications"], list):
+        for mn_data in data["monitor_notifications"]:
+            new_mid = monitor_id_map.get(mn_data.get("monitor_id"))
+            new_nid = notif_id_map.get(mn_data.get("notification_id"))
+            if new_mid and new_nid:
+                db.add(MonitorNotification(monitor_id=new_mid, notification_id=new_nid))
+
+    # Import status pages (remapping monitor IDs in monitors_json)
     if "status_pages" in data and isinstance(data["status_pages"], list):
         for p_data in data["status_pages"]:
             slug = p_data.get("slug", f"page-{datetime.now().timestamp()}")
             exists = await db.scalar(select(StatusPage).where(StatusPage.slug == slug))
             if not exists:
+                raw_mjson = p_data.get("monitors_json", "[]")
+                try:
+                    old_ids = json.loads(raw_mjson) if isinstance(raw_mjson, str) else list(raw_mjson)
+                    remapped_ids = [monitor_id_map.get(int(mid), int(mid)) for mid in old_ids]
+                    mjson_str = json.dumps(remapped_ids)
+                except Exception:
+                    mjson_str = raw_mjson if isinstance(raw_mjson, str) else "[]"
+
                 p = StatusPage(
                     slug=slug,
                     title=p_data.get("title", "Status Page"),
@@ -242,9 +330,61 @@ async def import_backup(
                     custom_css=p_data.get("custom_css"),
                     show_tags=p_data.get("show_tags", False),
                     show_certificate=p_data.get("show_certificate", True),
-                    monitors_json=p_data.get("monitors_json", "[]")
+                    monitors_json=mjson_str
                 )
                 db.add(p)
+                await db.flush()
+                if "id" in p_data and p_data["id"] is not None:
+                    page_id_map[int(p_data["id"])] = p.id
+            elif "id" in p_data and p_data["id"] is not None:
+                page_id_map[int(p_data["id"])] = exists.id
+
+    # Import incidents
+    if "incidents" in data and isinstance(data["incidents"], list):
+        for i_data in data["incidents"]:
+            old_pid = i_data.get("status_page_id")
+            new_pid = page_id_map.get(old_pid) if old_pid is not None else None
+            inc = Incident(
+                status_page_id=new_pid,
+                title=i_data.get("title", "Incident"),
+                content=i_data.get("content", ""),
+                style=i_data.get("style", "warning"),
+                pin=i_data.get("pin", True),
+            )
+            db.add(inc)
+
+    # Import maintenance windows
+    if "maintenances" in data and isinstance(data["maintenances"], list):
+        for mw_data in data["maintenances"]:
+            new_mid = monitor_id_map.get(mw_data.get("monitor_id"))
+            start_raw = mw_data.get("start")
+            end_raw = mw_data.get("end")
+            if new_mid and start_raw and end_raw:
+                try:
+                    db.add(Maintenance(
+                        monitor_id=new_mid,
+                        name=mw_data.get("name", ""),
+                        start=datetime.fromisoformat(start_raw),
+                        end=datetime.fromisoformat(end_raw),
+                        active=mw_data.get("active", True),
+                    ))
+                except ValueError:
+                    pass
+
+    # Import custom settings
+    if "settings" in data and isinstance(data["settings"], dict):
+        for key, val in data["settings"].items():
+            val_str = str(val) if val is not None else ""
+            existing = await db.get(Setting, key)
+            if existing:
+                existing.value = val_str
+            else:
+                db.add(Setting(key=key, value=val_str))
 
     await db.commit()
+
+    for m in imported_monitors:
+        if m.active:
+            scheduler.update_monitor(m.id, active=True, interval=m.interval)
+
     return {"success": True, "message": "Backup imported successfully"}

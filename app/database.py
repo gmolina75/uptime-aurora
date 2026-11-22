@@ -21,6 +21,17 @@ engine = create_async_engine(
     **_engine_kwargs
 )
 
+if not IS_POSTGRES:
+    @sa.event.listens_for(engine.sync_engine, "connect")
+    def _set_sqlite_pragmas(dbapi_connection, _connection_record):
+        """Ensure per-connection SQLite PRAGMAs are enabled on every connection."""
+        cursor = dbapi_connection.cursor()
+        try:
+            cursor.execute("PRAGMA foreign_keys = ON;")
+            cursor.execute("PRAGMA busy_timeout = 5000;")
+        finally:
+            cursor.close()
+
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,
     class_=AsyncSession,

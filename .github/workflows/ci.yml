@@ -21,7 +21,30 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Check JavaScript syntax
+        run: |
+          for f in app/static/js/*.js; do
+            node --check "$f"
+          done
+
+      - name: Verify version consistency
+        run: |
+          python -c "
+          import re, pathlib
+          from app.config import settings
+          v = settings.app_version
+          readme = pathlib.Path('README.md').read_text(encoding='utf-8')
+          changelog = pathlib.Path('CHANGELOG.md').read_text(encoding='utf-8')
+          assert f'Versión-{v}-' in readme, f'README badge missing {v}'
+          assert f'## [{v}]' in changelog, f'CHANGELOG missing section [{v}]'
+          print(f'Version {v} consistent across config.py, README.md and CHANGELOG.md')
+          "
 
       - name: Run test suite
         run: python -m pytest -q
