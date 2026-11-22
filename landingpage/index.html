@@ -57,14 +57,14 @@
                 copias de seguridad de tu configuración.
      </p>
      <div class="version-badge">
-      v2.10.1 · Open source · Self-hosted
+      v2.11.0 · Open source · Self-hosted
      </div>
      <div class="hero-actions">
       <a class="cta-button" href="#instalacion">
        Empezar a monitorear
       </a>
-      <a class="text-link" href="#funcionalidades">
-       Explorar funcionalidades
+      <a class="text-link" href="#demo">
+       Probar la demo
       </a>
      </div>
      <p class="hero-note">
@@ -420,6 +420,27 @@
      Ver en GitHub
     </a>
    </section>
+
+<section class="interactive-section" id="demo" aria-labelledby="demo-title">
+ <div class="section-heading"><div><h2 id="demo-title">Explora tu próximo panel.</h2><p>Selecciona un servicio, filtra su estado o simula una caída para ver cómo se presenta un incidente.</p></div><span class="demo-label">Demo interactiva · Datos ficticios</span></div>
+ <noscript><p>Activa JavaScript para usar la demo. Puedes consultar todas las funcionalidades y la guía de instalación sin activarlo.</p></noscript>
+ <div class="demo-app" hidden>
+  <div class="demo-toolbar"><label for="demo-filter">Mostrar servicios<select id="demo-filter"><option value="all">Todos</option><option value="up">Operativos</option><option value="down">Con incidencia</option><option value="paused">Pausados</option></select></label><button type="button" id="demo-reset" class="secondary-button">Restablecer demo</button></div>
+  <div class="demo-layout"><div class="demo-list" id="demo-list" aria-label="Servicios de ejemplo"></div>
+   <section class="demo-detail" aria-labelledby="detail-title"><div class="detail-heading"><div><h3 id="detail-title"></h3><p id="detail-url"></p></div><span id="detail-state" class="state-label"></span></div>
+    <dl class="detail-metrics"><div><dt>Disponibilidad 24 h</dt><dd id="detail-uptime"></dd></div><div><dt>Última latencia</dt><dd id="detail-latency"></dd></div><div><dt>Certificado SSL</dt><dd id="detail-ssl"></dd></div></dl>
+    <h4>Comprobaciones recientes</h4><div id="demo-history" class="demo-history" aria-label="Historial de ejemplo"></div><p id="detail-message" class="detail-message" role="status"></p>
+    <div class="demo-actions"><button type="button" id="demo-incident" class="secondary-button">Simular caída</button><button type="button" id="demo-pause" class="secondary-button">Pausar monitor</button></div>
+   </section>
+  </div><p class="demo-disclaimer">Esta demo funciona en tu navegador. No realiza comprobaciones de red, no envía alertas y se reinicia al recargar.</p>
+ </div>
+</section>
+<section class="interactive-section" id="primer-monitor" aria-labelledby="guide-title">
+ <div class="section-heading"><div><h2 id="guide-title">Crea tu primer monitor.</h2><p>Practica aquí con un ejemplo. Después de instalar Aurora, repite estos pasos desde «Añadir monitor» en tu panel.</p></div></div>
+ <div class="guide-layout"><ol class="guide-steps"><li><strong>Elige qué vas a comprobar</strong><p>Para una página web, selecciona HTTP(s). También puedes monitorear puertos, Ping, DNS, palabras clave o señales Push.</p></li><li><strong>Configura el destino</strong><p>Asigna un nombre, introduce la URL y define cada cuántos segundos se hará la comprobación.</p></li><li><strong>Guarda y revisa el estado</strong><p>En la aplicación, el monitor empezará a comprobar tu servicio. Puedes asignarle un canal de alertas desde su configuración.</p></li></ol>
+ <form id="demo-form" class="guide-form" hidden><h3>Prueba con tu sitio web</h3><p>Solo se añade a la demo de esta página.</p><label for="monitor-name">Nombre del monitor</label><input id="monitor-name" name="name" required maxlength="80" value="Mi sitio web" autocomplete="off"><label for="monitor-url">URL HTTP(s)</label><input id="monitor-url" name="url" type="url" required value="https://example.com" autocomplete="off" aria-describedby="url-hint"><span id="url-hint" class="field-hint">Ejemplo: https://example.com. No se contactará este sitio.</span><label for="monitor-interval">Intervalo de comprobación</label><select id="monitor-interval" name="interval"><option value="60">Cada 60 segundos</option><option value="120">Cada 2 minutos</option><option value="300">Cada 5 minutos</option></select><button class="cta-button" type="submit">Añadir a la demo</button><p id="guide-feedback" role="status" class="guide-feedback"></p></form></div>
+</section>
+
    <section class="section-title" id="funcionalidades">
     <h2>
      Características Principales
@@ -738,5 +759,6 @@ python run.py</code></pre>
     </div>
    </footer>
   </main>
+  <script src="demo.js" defer></script>
  </body>
 </html>

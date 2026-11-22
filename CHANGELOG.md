@@ -9,6 +9,17 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.11.0] - 2026-11-21
+
+### Añadido
+
+- Demo navegable en la landing con servicios ficticios, filtros de estado, detalle de métricas, simulación de caída/recuperación, pausa y reinicio.
+- Guía visual de primer monitor con formulario de práctica HTTP(s), validación y creación temporal en la demo, sin llamadas de red ni cambios en la aplicación.
+
+### Mantenimiento
+
+- Demo accesible con teclado, estados explícitos, adaptación móvil y contenido alternativo sin JavaScript. Versión y badge actualizados.
+
 ## [2.10.1] - 2026-11-21
 
 ### Mantenimiento

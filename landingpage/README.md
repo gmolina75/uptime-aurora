@@ -68,3 +68,8 @@ Editando `index.html`:
 ## 📄 Licencia
 
 MIT License - Libre para uso comercial y personal.
+## Demo y guía de primer monitor
+
+La sección `#demo` permite seleccionar servicios, filtrar estados, simular una caída o recuperación, pausar y restablecer los datos. La guía `#primer-monitor` incluye un formulario de práctica que añade un monitor HTTP(s) a esa demo. Todos los datos y métricas son ficticios, solo viven en memoria y desaparecen al recargar. No se realizan comprobaciones de red ni se envían alertas.
+
+La interacción vive en `demo.js`, sin dependencias adicionales. Sin JavaScript permanecen disponibles el catálogo, los pasos de la guía y la instalación.
