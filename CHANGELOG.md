@@ -9,6 +9,14 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.11.1] - 2026-11-21
+
+### Mantenimiento
+
+- README renovado con presentación del producto, captura de la demo, tablas de capacidades, acceso a la demo local e índice desplegable, conservando la documentación técnica.
+- Créditos a Giancarlo Molina en el README y el pie de la landing; enlaces para participar en la comunidad.
+- Documentación sincronizada con MQTT, repositorio real y suite de 51 pruebas. Descripción de capacidad condicionada al entorno en lugar de una cifra sin benchmark.
+
 ## [2.11.0] - 2026-11-21
 
 ### Añadido

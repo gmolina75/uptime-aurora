@@ -1,8 +1,12 @@
 <div align="center">
 
-# 🌟 Uptime Aurora
+# Uptime Aurora
 
-### *Una plataforma de monitorización de alta disponibilidad en tiempo real desarrollada 100% en Python, inspirada en [Uptime Kuma](https://github.com/louislam/uptime-kuma).*
+### Tus servicios, siempre a la vista.
+
+Monitoreo de disponibilidad, alertas y páginas de estado en tu propia infraestructura.
+
+**Código abierto · Licencia MIT · Backend en Python · Desarrollado por Giancarlo Molina**
 
 <br/>
 
@@ -11,7 +15,7 @@
 [![SQLite WAL](https://img.shields.io/badge/SQLite-WAL%20Async-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/Versión-2.11.0-cyan?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Versión-2.11.1-cyan?style=for-the-badge)](CHANGELOG.md)
 [![CI](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml/badge.svg)](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml)
 [![Deploy](https://github.com/gmolina75/uptime-aurora/actions/workflows/deploy.yml/badge.svg)](https://github.com/gmolina75/uptime-aurora/actions/workflows/deploy.yml)
 
@@ -29,6 +33,39 @@
 </div>
 
 ---
+
+## Conoce Aurora de un vistazo
+
+![Demo interactiva de Uptime Aurora con selección de servicios, métricas y simulación de incidencias](docs/assets/aurora-demo.png)
+
+*Captura de la demo de la landing. Servicios, disponibilidad y latencias ficticios.*
+
+| Monitorea | Recibe alertas | Comparte el estado |
+|---|---|---|
+| HTTP(s), puertos TCP/UDP, Ping, DNS, palabras clave y Push. | Discord, Slack, Telegram, Webhooks, correo SMTP y MQTT. | Páginas públicas personalizables, incidentes y avisos de mantenimiento. |
+
+| Para tu operación | Para tu equipo | En tu infraestructura |
+|---|---|---|
+| Métricas de 24 h, 7 y 30 días; latencia p50/p95, certificados SSL, mapa y retención de historial. | Usuarios y administradores, registro de auditoría, español e inglés, temas claro y oscuro. | Python o Docker; SQLite o PostgreSQL; API REST, WebSockets y configuración exportable en JSON. |
+
+### Explora antes de instalar
+
+La [landing](landingpage/) incluye una demo navegable y una guía visual para crear tu primer monitor. Puedes filtrar servicios, simular una caída, pausar un monitor y añadir un ejemplo HTTP(s).
+
+Para abrirla localmente:
+
+```bash
+python -m http.server 3002 --directory landingpage
+```
+
+Visita [http://localhost:3002](http://localhost:3002). La demo usa datos temporales en el navegador; no realiza comprobaciones de red ni envía alertas.
+
+**¿Quieres empezar con la aplicación?** Sigue el [inicio rápido](#-inicio-rápido), el [despliegue con Docker](#-despliegue-con-docker) o la [guía de producción](docs/deployment.md).
+
+---
+
+<details>
+<summary><strong>Índice de instalación y documentación técnica</strong></summary>
 
 ## 📖 Tabla de Contenidos
 
@@ -56,15 +93,18 @@
 17. [Documentación Técnica Detallada](#-documentación-técnica-detallada)
 18. [Changelog](CHANGELOG.md)
 19. [Licencia](#-licencia)
-20. [Aviso Legal y Descargo de Responsabilidad](#-aviso-legal-y-descargo-de-responsabilidad)
+20. [Autoría y comunidad](#autoría-y-comunidad)
+21. [Aviso Legal y Descargo de Responsabilidad](#-aviso-legal-y-descargo-de-responsabilidad)
 
 ---
+
+</details>
 
 ## 🎯 Visión General & Filosofía
 
 **Uptime Aurora** nace para ofrecer una alternativa nativa en Python que replique la experiencia de usuario, reactividad y elegancia de **Uptime Kuma**, eliminando la necesidad del ecosistema Node.js / Vue build chains en entornos donde Python es el estándar de infraestructura.
 
-Construido sobre **FastAPI**, **Asyncio** y **SQLAlchemy Async**, Uptime Aurora combina la facilidad de despliegue de un único comando (`python run.py`) con un rendimiento capaz de sondear miles de objetivos por minuto con un consumo mínimo de CPU y RAM.
+Construido sobre **FastAPI**, **Asyncio** y **SQLAlchemy Async**, Uptime Aurora combina la facilidad de despliegue de un único comando (`python run.py`) con un motor de comprobaciones concurrentes. La capacidad depende de los recursos del servidor, los intervalos y el tipo de monitor.
 
 ---
 
@@ -79,7 +119,7 @@ Construido sobre **FastAPI**, **Asyncio** y **SQLAlchemy Async**, Uptime Aurora 
 - **🔄 Conexión Bidireccional WebSocket:** Actualización en vivo de métricas y estados sin recargar la página.
 - **🌐 6 Tipos de Monitores:** HTTP(s), TCP Port, Ping (ICMP/TCP fallback), DNS, Búsqueda de palabras clave (*Keyword*) y Push (Heartbeat pasivo).
 - **🔒 Monitoreo de Certificados SSL:** Detección automática y cuenta regresiva de días restantes de validez del certificado TLS/SSL.
-- **📢 Múltiples Canales de Notificación:** Alertas instantáneas a Discord, Slack, Telegram, Webhooks genéricos y Correo SMTP con botón de prueba interactivo.
+- **📢 Múltiples Canales de Notificación:** Alertas instantáneas a Discord, Slack, Telegram, Webhooks genéricos, Correo SMTP y MQTT con botón de prueba interactivo.
 - **📄 Páginas de Estado Públicas:** Generación de páginas públicas accesibles en `/status/<slug>` con temas personalizables, CSS personalizado y módulos de incidencias activas.
 - **📝 Gestión de Incidentes:** Publicación de avisos de mantenimiento y caídas programadas.
 - **💾 Copias de Seguridad en 1 Clic:** Exportación e importación de la configuración completa en JSON.
@@ -135,7 +175,7 @@ Construido sobre **FastAPI**, **Asyncio** y **SQLAlchemy Async**, Uptime Aurora 
 ### 1. Clonar el repositorio y acceder al directorio
 
 ```bash
-git clone https://github.com/tu-usuario/uptime-aurora.git
+git clone https://github.com/gmolina75/uptime-aurora.git
 cd uptime-aurora
 ```
 
@@ -389,6 +429,7 @@ Uptime Aurora despacha notificaciones automáticas ante transiciones de estado (
 | **Telegram** | `Bot Token`, `Chat ID` | Mensajes HTML con emojis de estado, botón **Auto-detect Chat ID** y soporte de `message_thread_id` (foros/temas). |
 | **Webhook Genérico** | `URL` | Payload JSON con información completa del monitor y evento para integración con sistemas propios. |
 | **Email (SMTP)** | `Host`, `Port`, `User`, `Password`, `To Email` | Correo electrónico con plantilla HTML profesional y soporte TLS/STARTTLS. |
+| **MQTT** | Broker, puerto, topic, credenciales opcionales y QoS | Publicación de alertas en JSON, con opción de TLS. |
 | **MQTT Broker** | `Host`, `Port`, `Topic` | Publica alertas en formato JSON en el topic configurado, con autenticación opcional, QoS 0-2 y soporte TLS. |
 
 ---
@@ -621,23 +662,13 @@ El proyecto cuenta con una cobertura completa de pruebas automatizadas que valid
 python -m pytest -v
 ```
 
-Resultado de las pruebas:
-```text
-tests/test_auth.py::test_password_hashing PASSED                         [ 8%]
-tests/test_auth.py::test_jwt_tokens PASSED                               [ 16%]
-tests/test_auth.py::test_auth_api_flow PASSED                            [ 25%]
-tests/test_backup.py::test_settings_and_backup_export_import PASSED      [ 33%]
-tests/test_checker.py::test_parse_status_codes PASSED                    [ 41%]
-tests/test_checker.py::test_check_port PASSED                            [ 50%]
-tests/test_checker.py::test_check_dns PASSED                             [ 58%]
-tests/test_monitors_api.py::test_monitors_crud_and_push PASSED           [ 66%]
-tests/test_notifier.py::test_notifier_dummy_webhook PASSED               [ 75%]
-tests/test_notifier.py::test_telegram_get_updates_handler PASSED         [ 83%]
-tests/test_notifier.py::test_telegram_send_alert_structure PASSED        [ 91%]
-tests/test_status_pages.py::test_status_page_and_incidents PASSED        [100%]
+La suite cubre autenticación, monitores, notificaciones, páginas de estado, mantenimiento, permisos, auditoría y otras funciones. Los tests utilizan una base de datos temporal.
 
-============================= 12 passed in 5.93s ==============================
+```text
+51 passed
 ```
+
+Resultado verificado durante la actualización a la versión 2.11.1; el tiempo de ejecución depende del entorno.
 
 > 🔧 Los tests corren contra una **base de datos temporal aislada**
 > (`tests/conftest.py`), por lo que nunca contaminan tu `data/`
@@ -713,6 +744,21 @@ La documentación profunda del proyecto vive en [docs/](docs/):
 
 ---
 
+## Autoría y comunidad
+
+**Giancarlo Molina** — creador de Uptime Aurora.
+
+El proyecto se comparte con la comunidad para que puedas probarlo, estudiar su funcionamiento, adaptarlo y contribuir a su evolución.
+
+- **Código y versiones:** [gmolina75/uptime-aurora](https://github.com/gmolina75/uptime-aurora).
+- **Reportar un problema o proponer una mejora:** [abrir un issue](https://github.com/gmolina75/uptime-aurora/issues).
+- **Contribuir con código o documentación:** revisa la [guía de desarrollo](docs/development.md) y envía un pull request.
+- **Inspiración:** [Uptime Kuma](https://github.com/louislam/uptime-kuma), con reconocimiento a su comunidad.
+
+Si te resulta útil, comparte el proyecto o deja una estrella en GitHub para ayudar a que otras personas lo descubran.
+
+---
+
 ## 📜 Licencia
 
 Este proyecto está publicado bajo la licencia **MIT**. Consulta el archivo `LICENSE` para más detalles.
@@ -743,5 +789,5 @@ Este proyecto está publicado bajo la **Licencia MIT**. Esto significa que cualq
 ---
 
 <div align="center">
-  <sub>Desarrollado con ❤️ para la comunidad de código abierto y DevOps.</sub>
+  <sub>Creado por <strong>Giancarlo Molina</strong> para la comunidad de código abierto y DevOps.</sub>
 </div>
