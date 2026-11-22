@@ -22,7 +22,7 @@ Página web de presentación para publicar en internet.
 ```bash
 # Desde la raíz del proyecto
 cd landingpage
-# Subir index.html a una rama gh-pages o usar workflow
+# Subir uptimeaurora.html a una rama gh-pages o usar workflow
 ```
 
 ### 4. Despliegue local
@@ -31,20 +31,20 @@ cd landingpage
 npx serve landingpage
 # o
 python -m http.server 3002 --directory landingpage
-# Acceder: http://localhost:3002
+# Acceder: http://localhost:3002/uptimeaurora.html
 ```
 
 ## 📁 Estructura
 
 ```
 landingpage/
-├── index.html          # HTML único: estilos, fuentes, iconos y JavaScript incrustados
+├── uptimeaurora.html          # HTML único: estilos, fuentes, iconos y JavaScript incrustados
 └── README.md           # Este archivo
 ```
 
 ## 🎨 Personalización
 
-Editando `index.html`:
+Editando `uptimeaurora.html`:
 - **Cambiar el logo**: Modificar el contenido del div `.logo`
 - **Actualizar enlaces de GitHub**: Buscar `github.com/gmolina75/uptime-aurora`
 - **Modificar descripción**: Meta tags en `<head>`
@@ -71,6 +71,8 @@ MIT License - Libre para uso comercial y personal.
 
 La sección `#demo` permite seleccionar servicios, filtrar estados, simular una caída o recuperación, pausar y restablecer los datos. La guía `#primer-monitor` incluye un formulario de práctica que añade un monitor HTTP(s) a esa demo. Todos los datos y métricas son ficticios, solo viven en memoria y desaparecen al recargar. No se realizan comprobaciones de red ni se envían alertas.
 
-La interacción vive en el bloque `<script>` de `index.html`, sin archivos adicionales. Sin JavaScript permanecen disponibles el catálogo, los pasos de la guía y la instalación.
+La interacción vive en el bloque `<script>` de `uptimeaurora.html`, sin archivos adicionales. Sin JavaScript permanecen disponibles el catálogo, los pasos de la guía y la instalación.
 
-Para publicar la landing solo necesitas copiar `index.html`. También puedes abrirlo directamente en el navegador, sin servidor ni conexión para cargar sus recursos visuales.
+Para publicar la landing solo necesitas copiar `uptimeaurora.html`. También puedes abrirlo directamente en el navegador, sin servidor ni conexión para cargar sus recursos visuales.
+
+La dirección de la landing publicada es `/uptimeaurora.html`; configura una redirección en tu alojamiento si quieres servirla también desde `/`.

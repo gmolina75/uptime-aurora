@@ -9,6 +9,12 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.11.3] - 2026-11-21
+
+### Mantenimiento
+
+- Landing renombrada a `landingpage/uptimeaurora.html`, conservando todos sus recursos incrustados. Referencias y direcciones de acceso actualizadas en los README.
+
 ## [2.11.2] - 2026-11-21
 
 ### Mantenimiento
