@@ -9,6 +9,18 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.10.1] - 2026-11-21
+
+### Mantenimiento
+
+- Landing más visual y profesional conservando la identidad oscura, el enlace a GitHub y las seis características originales. Catálogo ampliado de funcionalidades existentes, vista ilustrativa del panel e instrucciones de inicio.
+- Estilos separados, navegación por secciones, adaptación móvil, foco visible, enlace para saltar al contenido y respeto a movimiento reducido. Eliminadas las animaciones que ocultaban contenido al cargar.
+
+### Corregido
+
+- Catálogo de notificaciones actualizado a seis canales, incluyendo MQTT ya disponible en la aplicación.
+- Versión de la landing sincronizada y descripción de backup ajustada a la exportación/importación de configuración disponible.
+
 ## [2.10.0] - 2026-11-21
 
 ### Documentación

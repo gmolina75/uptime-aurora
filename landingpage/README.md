@@ -39,6 +39,7 @@ python -m http.server 3002 --directory landingpage
 ```
 landingpage/
 ├── index.html          # Landing page principal
+├── styles.css          # Estilos responsive
 └── README.md           # Este archivo
 ```
 
@@ -48,16 +49,15 @@ Editando `index.html`:
 - **Cambiar el logo**: Modificar el contenido del div `.logo`
 - **Actualizar enlaces de GitHub**: Buscar `github.com/gmolina75/uptime-aurora`
 - **Modificar descripción**: Meta tags en `<head>`
-- **Cambiar colores**: Variables CSS en `:root` (`--primary`, `--secondary`, etc.)
+- **Cambiar colores**: Variables CSS en `styles.css` → `:root` (`--primary`, `--secondary`, etc.)
 
 ## ✨ Características del Diseño
 
-- Gradientes animados con efecto pulsante
-- Diseño responsive para móviles y desktop
-- Animaciones de aparición al hacer scroll
-- Sin dependencias externas (solo CDN para Font Awesome)
-- Dark theme moderno con efectos de neón
-- Botón CTA con efecto hover
+- Identidad oscura con acentos cian y rosa, tipografía jerarquizada y navegación por secciones.
+- Vista ilustrativa del panel con datos de ejemplo, sin conexión a servicios reales.
+- Catálogo de funcionalidades existentes y acceso a instalación y documentación.
+- Diseño responsive, navegación por teclado y soporte para movimiento reducido.
+- Contenido visible sin JavaScript; fuentes e iconos desde CDN.
 
 ## 🔗 Enlaces Relevantes
 
