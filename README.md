@@ -172,6 +172,114 @@ Abre tu navegador en:
 
 ---
 
+## 📋 Instrucciones de Instalación por Sistema Operativo
+
+> **Requisitos:** Python 3.10+ y pip.
+
+### 🐧 Linux (Ubuntu/Debian)
+
+```bash
+# 1. Instalar Python 3 y pip
+sudo apt update && sudo apt install -y python3 python3-pip python3-venv
+
+# 2. Clonar el repositorio
+git clone https://github.com/gmolina75/uptime-aurora.git
+cd uptime-aurora
+
+# 3. Crear entorno virtual
+python3 -m venv venv
+source venv/bin/activate
+
+# 4. Instalar dependencias
+pip install -r requirements.txt
+
+# 5. Generar SECRET_KEY (imprescinding)
+export SECRET_KEY=$(openssl rand -hex 64)
+
+# 6. Ejecutar
+python run.py
+# Acceder: http://localhost:3001
+```
+
+### 🍎 macOS (Apple Silicon / Intel)
+
+```bash
+# 1. Instalar Homebrew (si no lo tienes)
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+# 2. Instalar Python 3
+brew install python@3.12  # o python@3.11/3.13 según prefieras
+
+# 3. Clonar el repositorio
+git clone https://github.com/gmolina75/uptime-aurora.git
+cd uptime-aurora
+
+# 4. Crear entorno virtual
+python3 -m venv venv
+source venv/bin/activate
+
+# 5. Instalar dependencias
+pip install -r requirements.txt
+
+# 6. Generar SECRET_KEY
+export SECRET_KEY=$(openssl rand -hex 64)
+
+# 7. Ejecutar
+python run.py
+# Acceder: http://localhost:3001
+```
+
+### 🪟 Windows
+
+#### Método 1: PowerShell (Recomendado)
+
+```powershell
+# 1. Clonar el repositorio
+git clone https://github.com/gmolina75/uptime-aurora.git
+Set-Location uptime-aurora
+
+# 2. Crear entorno virtual
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+
+# 3. Instalar dependencias
+pip install -r requirements.txt
+
+# 4. Generar SECRET_KEY (en PowerShell)
+$env:SECRET_KEY = (openssl rand -hex 64)
+
+# 5. Ejecutar
+python run.py
+# Acceder: http://localhost:3001
+```
+
+#### Método 2: Script de instalación automático
+
+```powershell
+# Descargar y ejecutar el script de instalación
+Invoke-WebRequest -Uri "https://github.com/gmolina75/uptime-aurora/raw/main/tools/install-windows.ps1" -OutFile "install.ps1"
+.\install.ps1
+```
+
+### 🐳 Alternativa: Docker (Todos los OS)
+
+```bash
+# Generar SECRET_KEY
+export SECRET_KEY=$(openssl rand -hex 64)
+
+# Ejecutar con Docker Compose
+git clone https://github.com/gmolina75/uptime-aurora.git
+cd uptime-aurora
+docker compose up -d
+# Acceder: http://localhost:3001
+```
+
+### 🔐 Primer Inicio
+
+En el primer acceso a `http://localhost:3001`, se mostrará automáticamente el **asistente de configuración** para crear la cuenta de administrador.
+
+---
+
 ## 🐳 Despliegue con Docker
 
 ### Opción A: Docker Compose (Recomendado)
