@@ -9,6 +9,14 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.9.0] - 2026-11-21
+
+### Añadido
+
+- Landing page en `/landingpage/` para publicar en internet. Incluye
+  instrucciones de despliegue para Vercel, Netlify y GitHub Pages.
+  Diseño moderno con gradientes y animaciones.
+
 ## [2.8.1] - 2026-11-21
 
 ### Documentación
