@@ -3,211 +3,412 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Uptime Aurora - Plataforma de monitorización de alta disponibilidad en tiempo real, 100% Python.">
-    <meta name="keywords" content="monitoring, uptime, kuma, python, fastapi, websocket, dashboard">
-    <title>Uptime Aurora - Monitorización en tiempo real</title>
+    <meta name="description" content="Uptime Aurora - Monitorización de servicios en tiempo real. Dashboard web con WebSocket, notificaciones y backup.">
+    <meta name="keywords" content="monitoring, uptime, python, fastapi, websocket, dashboard, self-hosted">
+    <title>Uptime Aurora - Monitorización Avanzada</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        * {
-            transition: all 0.3s ease;
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        
+        :root {
+            --primary: #00f2ff;
+            --primary-dark: #00c8e8;
+            --secondary: #ff006e;
+            --accent: #00d2ff;
+            --bg: #02020a;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --text: #ffffff;
+            --text-muted: #a0a0a0;
         }
+        
+        * {
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
-            color: #fff;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #000000 0%, #0a0a1a 50%, #02020a 100%);
+            color: var(--text);
             min-height: 100vh;
             margin: 0;
-            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
         }
+        
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle at 30% 30%, rgba(0, 210, 255, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 70%, rgba(255, 0, 110, 0.1) 0%, transparent 50%);
+            z-index: -1;
+        }
+        
         .container {
             max-width: 1200px;
             margin: 0 auto;
-            padding: 40px;
+            padding: 2rem;
         }
+        
         header {
             text-align: center;
-            margin-bottom: 60px;
+            margin-bottom: 4rem;
+            padding-top: 2rem;
         }
+        
+        .logo-container {
+            display: inline-block;
+            position: relative;
+            margin-bottom: 2rem;
+        }
+        
         .logo {
-            display: inline-block;
-            width: 100px;
-            height: 100px;
-            background: linear-gradient(135deg, #00d2ff, #3a7bd5);
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
             border-radius: 50%;
-            margin-bottom: 20px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-        }
-        h1 {
-            font-size: 3rem;
-            margin: 0 0 20px 0;
-            background: linear-gradient(90deg, #00d2ff, #3a7bd5, #00ff88);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-        .subtitle {
-            font-size: 1.2rem;
-            color: #a0a0a0;
-            max-width: 600px;
-            margin: 0 auto;
-            line-height: 1.6;
-        }
-        .features {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 30px;
-            margin: 60px 0;
-        }
-        .feature-card {
-            background: rgba(255,255,255,0.05);
-            border-radius: 20px;
-            padding: 30px;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.1);
-            transition: transform 0.3s, box-shadow 0.3s;
-        }
-        .feature-card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
-        }
-        .feature-card h3 {
-            font-size: 1.5rem;
-            margin-bottom: 15px;
-            color: #00d2ff;
-        }
-        .feature-card p {
-            color: #a0a0a0;
-            line-height: 1.6;
-        }
-        .cta-section {
-            text-align: center;
-            margin: 80px 0;
-        }
-        .cta-button {
-            display: inline-block;
-            padding: 20px 50px;
-            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
-            color: #fff;
-            text-decoration: none;
-            border-radius: 50px;
-            font-size: 1.2rem;
-            font-weight: bold;
-            box-shadow: 0 10px 30px rgba(0,210,255,0.4);
-            transition: all 0.3s;
-        }
-        .cta-button:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 15px 40px rgba(0,210,255,0.6);
-        }
-        .github-stars {
+            margin: 0 auto 1rem;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            margin-top: 20px;
-            color: #a0a0a0;
+            font-size: 3rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(0, 210, 255, 0.1); }
+            50% { box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 0 40px rgba(0, 210, 255, 0.3); }
+        }
+        
+        h1 {
+            font-size: 3.5rem;
+            margin: 0 0 1rem 0;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+        
+        .subtitle {
+            font-size: 1.3rem;
+            color: var(--text-muted);
+            max-width: 700px;
+            margin: 0 auto;
+            line-height: 1.7;
+        }
+        
+        .version-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #fff;
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-top: 1rem;
+        }
+        
+        .hero {
+            text-align: center;
+            margin: 6rem 0;
+        }
+        
+        .cta-button {
+            display: inline-block;
+            padding: 1.2rem 3rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #fff;
+            text-decoration: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .cta-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 50px rgba(0, 210, 255, 0.4);
+        }
+        
+        .cta-button::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: 0.5s;
+        }
+        
+        .cta-button:hover::before {
+            left: 0;
+        }
+        
+        .section-title {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        
+        .section-title h2 {
+            font-size: 2.2rem;
+            margin-bottom: 1rem;
+            color: var(--text);
+        }
+        
+        .section-title p {
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin: 4rem 0;
+        }
+        
+        .feature-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-color: rgba(0, 210, 255, 0.2);
+        }
+        
+        .feature-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .feature-card h3 {
+            font-size: 1.4rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+        
+        .feature-card p {
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin: 0;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 4rem;
+            margin: 4rem 0;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 1.5rem;
+        }
+        
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-label {
+            color: var(--text-muted);
             font-size: 0.9rem;
         }
-        .github-stars a {
-            color: #00d2ff;
-            text-decoration: none;
-        }
+        
         footer {
             text-align: center;
-            margin-top: 80px;
-            padding-top: 30px;
-            border-top: 1px solid rgba(255,255,255,0.1);
-            color: #707070;
+            margin-top: 6rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
         }
+        
         .license-badge {
             display: inline-block;
-            padding: 5px 15px;
-            background: rgba(255,255,255,0.1);
+            padding: 0.5rem 1.5rem;
+            background: var(--card-bg);
             border-radius: 20px;
             font-size: 0.85rem;
-            margin-top: 20px;
+            margin-top: 1rem;
+        }
+        
+        .github-stars {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 1rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        
+        .github-stars a {
+            color: var(--primary);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        
+        .github-stars a:hover {
+            color: var(--secondary);
         }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
-            <div class="logo">
-                <i class="fas fa-bolt"></i>
+            <div class="logo-container">
+                <div class="logo">
+                    <i class="fas fa-bolt"></i>
+                </div>
             </div>
             <h1>Uptime Aurora</h1>
             <p class="subtitle">
-                Plataforma de monitorización de alta disponibilidad en tiempo real, 
-                desarrollada 100% en Python. Inspirada en Uptime Kuma, con la potencia
-                de FastAPI y la simplicidad de SQLite.
+                Plataforma profesional de monitorización de servicios en tiempo real. 
+                Dashboard web moderno con WebSocket, notificaciones inteligentes y 
+                copias de seguridad automáticas.
             </p>
+            <div class="version-badge">v2.9.0</div>
         </header>
 
-        <section class="features">
-            <div class="feature-card">
-                <h3><i class="fas fa-bolt"></i> Alto Rendimiento</h3>
-                <p>Monitorización concurrente no bloqueante mediante asyncio y aiohttp. 
-                Capaz de sondear miles de objetivos por minuto con mínimo consumo de recursos.</p>
-            </div>
-            
-            <div class="feature-card">
-                <h3><i class="fas fa-robot"></i> 100% Python</h3>
-                <p>Sin ecosistema Node.js/Vue build chains. Construido sobre FastAPI, 
-                SQLAlchemy Async y SQLite WAL. Despliegue con un solo comando.</p>
-            </div>
-            
-            <div class="feature-card">
-                <h3><i class="fas fa-waveform"></i> WebSockets en Tiempo Real</h3>
-                <p>Conexión bidireccional para actualizaciones en vivo. Dashboard reactivo 
-                con gráficos interactivos de latencia y estadísticas de uptime.</p>
-            </div>
-            
-            <div class="feature-card">
-                <h3><i class="fas fa-shield-alt"></i> Seguridad</h3>
-                <p>Autenticación JWT, hashing Bcrypt, rate limiting por IP, validación de URLs 
-                y protección XSS. SECRET_KEY configurable con validación estricta.</p>
-            </div>
-        </section>
-
-        <section class="cta-section">
+        <section class="hero">
             <a href="https://github.com/gmolina75/uptime-aurora" class="cta-button">
                 <i class="fab fa-github"></i> Ver en GitHub
             </a>
-            <div class="github-stars">
-                <a href="https://github.com/gmolina75/uptime-aurora/stargazers">
-                    <i class="fas fa-star"></i> Stargazers
-                </a>
+        </section>
+
+        <section class="section-title">
+            <h2>Características Principales</h2>
+            <p>Todo lo que necesitas para monitorear tus servicios con un dashboard profesional</p>
+        </section>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-bolt"></i>
+                </div>
+                <h3>Monitoreo en Tiempo Real</h3>
+                <p>6 tipos de monitores: HTTP(s), TCP Port, Ping, DNS, Keyword y Push Heartbeat. 
+                Gráficos interactivos de latencia y estadísticas de uptime.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-waveform"></i>
+                </div>
+                <h3>WebSocket Instantáneo</h3>
+                <p>Conexión bidireccional para actualizaciones en tiempo real. 
+                Estado actualizado al instante sin recargar la página.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-bell"></i>
+                </div>
+                <h3>Notificaciones Inteligentes</h3>
+                <p>Alertas automáticas a Discord, Slack, Telegram, Webhooks y Email. 
+                Configuración flexible con plantillas personalizadas.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <h3>Seguridad Enterprise</h3>
+                <p>Autenticación JWT, hashing Bcrypt, rate limiting por IP, validación de URLs 
+                y protección XSS. SECRET_KEY configurable con validación estricta.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-database"></i>
+                </div>
+                <h3>Base de Datos Flexible</h3>
+                <p>SQLite con WAL (por defecto) o PostgreSQL opcional. Migraciones con Alembic 
+                y backup/restauración de configuración en JSON.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-code"></i>
+                </div>
+                <h3>100% Python</h3>
+                <p>FastAPI, SQLAlchemy Async y asyncio. Sin Node.js ni build chains. 
+                Instalación con un solo comando: pip install -r requirements.txt</p>
+            </div>
+        </div>
+
+        <section class="stats">
+            <div class="stat-item">
+                <div class="stat-number">6</div>
+                <div class="stat-label">Tipos de Monitores</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">5</div>
+                <div class="stat-label">Canales de Notificación</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">100%</div>
+                <div class="stat-label"> Código Open Source</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">MIT</div>
+                <div class="stat-label">Licencia Permisiva</div>
             </div>
         </section>
 
         <footer>
             <p>Uptime Aurora - Monitorización de servicios en tiempo real</p>
-            <div class="license-badge">MIT License</div>
+            <div class="license-badge">MIT License | Hecho con ❤️ para la comunidad</div>
         </footer>
     </div>
 
     <script>
-        // Parallax effect on scroll
-        document.addEventListener('scroll', () => {
-            const scrolled = window.scrollY;
-            document.body.style.backgroundPosition = `center ${scrolled * 0.5}px`;
-        });
-
-        // Fade in elements on scroll
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.style.opacity = 1;
-                    entry.target.style.transform = 'translateY(0)';
-                }
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.feature-card');
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(30px)';
+                setTimeout(() => {
+                    card.style.transition = 'all 0.6s cubic-bezier(0.25, 0.8, 0.25, 1)';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, 100 * (index + 1));
             });
-        }, { threshold: 0.1 });
-
-        document.querySelectorAll('.feature-card, .cta-section').forEach(el => {
-            el.style.opacity = 0;
-            el.style.transform = 'translateY(30px)';
-            observer.observe(el);
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                    }
+                });
+            }, { threshold: 0.1 });
         });
     </script>
 </body>
