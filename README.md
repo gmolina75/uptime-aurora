@@ -6,7 +6,7 @@
 
 Monitoreo de disponibilidad, alertas y páginas de estado en tu propia infraestructura.
 
-[![Version](https://img.shields.io/badge/Versión-2.12.6-cyan?style=flat-square)](CHANGELOG.md) [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/) [![CI](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml/badge.svg)](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](LICENSE)
+[![Version](https://img.shields.io/badge/Versión-2.13.0-cyan?style=flat-square)](CHANGELOG.md) [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/) [![CI](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml/badge.svg)](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](LICENSE)
 
 **[Probar la demo](https://portafolio.giancarlomolina.com/uptime-aurora/)** · [Instalar](#instalación) · [Documentación](#documentación) · [Changelog](CHANGELOG.md)
 
@@ -35,6 +35,7 @@ Uptime Aurora permite comprobar servicios, recibir avisos ante problemas y comun
 | Organización | Búsqueda, filtros, etiquetas, pausa/reanudación, región, coordenadas, mapa de red y retención de historial. |
 | Equipo | Usuarios y administradores, registro de auditoría, español e inglés, zona horaria y temas claro/oscuro. |
 | Integración | API REST, WebSocket autenticado y exportación/importación de configuración en JSON. |
+| [Consola visual](#consola-visual-opcional) | Cliente opcional de terminal con usuario y contraseña, filtros, detalle e historial, de solo lectura. |
 
 ## Instalación
 
@@ -171,6 +172,26 @@ Para detenerlo sin borrar los datos, ejecuta `docker compose down`. Conserva `.e
 
 **Más ayuda:** [instalación detallada, macOS, lanzadores Windows y errores frecuentes](docs/installation.md).
 
+## Consola visual opcional
+
+Consulta tus monitores desde una terminal, con los mismos datos y acceso del servidor. Pide usuario y contraseña y muestra estados, filtros, latencias e historial **sin modificar la configuración**. Verde significa operativo; amarillo, pendiente; rojo, caído; gris, pausado, igual que en el panel web.
+
+Con el backend ya iniciado, abre otra terminal:
+
+```bash
+# Linux, con venv activo
+python -m pip install -r requirements-console.txt
+python console.py --url http://127.0.0.1:3001
+```
+
+```powershell
+# Windows
+.\venv\Scripts\python.exe -m pip install -r requirements-console.txt
+.\venv\Scripts\python.exe console.py --url http://127.0.0.1:3001
+```
+
+También puedes conectarla a un servidor remoto mediante HTTPS. La lectura se actualiza cada 10 segundos y muestra una advertencia si se pierde la conexión. [Guía de consola, imagen y atajos](docs/console.md).
+
 ## Configuración
 
 La aplicación lee `.env` desde la raíz del proyecto. Las variables del proceso tienen prioridad. Las instrucciones anteriores crean una clave persistente; `.env.example` muestra opciones adicionales.
@@ -251,6 +272,7 @@ Arquitectura, módulos, migraciones y contribuciones se describen en la [guía d
 
 | Guía | Contenido |
 |---|---|
+| [Consola visual](docs/console.md) | Acceso desde terminal, estados, teclado y conexión remota. |
 | [Instalación y actualización](docs/installation.md) | Pasos ampliados, comprobaciones realizadas y solución de problemas. |
 | [Despliegue y operación](docs/deployment.md) | Servicio Linux, proxy, variables y operación del servidor. |
 | [Arquitectura](docs/architecture.md) | Componentes y flujo interno. |

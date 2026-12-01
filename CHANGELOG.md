@@ -9,6 +9,20 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.13.0] - 2026-12-01
+
+### Añadido
+
+- Cliente visual de terminal opcional con Textual (`console.py`), acceso mediante usuario y contraseña contra la API existente y consulta de monitores de solo lectura.
+- Tabla con incidencias primero, búsqueda y filtros, detalle, historial, métricas, SSL, actualización periódica sin consultas solapadas y adaptación a terminales pequeñas.
+- Paleta de estados coherente con la web: verde operativo, ámbar pendiente, rojo caído y gris pausado, también en contadores e historial.
+- Gestión de conexión perdida con datos marcados como desactualizados, cierre de sesión al expirar o revocarse el acceso y descarte del estado de sesión del cliente al salir.
+
+### Mantenimiento
+
+- Dependencias opcionales separadas en `requirements-console.txt`, incluidas en el entorno de pruebas. Documentación de consola con instalación, alcance, captura y atajos.
+- Pruebas del cliente HTTP, autenticación, estados de error, filtros, teclado, sesiones y lectura de la configuración real del backend con una cuenta normal.
+
 ## [2.12.6] - 2026-12-01
 
 ### Mantenimiento
