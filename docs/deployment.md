@@ -58,7 +58,15 @@ server {
 
 ### Systemd
 
-Prepara `/opt/uptime-aurora`, el entorno virtual, el `.env` y el usuario `aurora` siguiendo el [ejemplo completo del README](../README.md#-despliegue-en-producción). El usuario debe poder leer `.env` y escribir los datos. Después guarda esta unidad:
+El ejemplo supone una instalación completa en `/opt/uptime-aurora`, con su `venv` y `.env` creados como en la [guía Linux](installation.md#instalar-linux). Ajusta todas las rutas si utilizas otra ubicación. Prepara el usuario y los permisos:
+
+```bash
+id -u aurora >/dev/null 2>&1 || sudo useradd --system --home /opt/uptime-aurora --shell /usr/sbin/nologin aurora
+sudo chown -R aurora:aurora /opt/uptime-aurora
+sudo chmod 600 /opt/uptime-aurora/.env
+```
+
+Guarda la unidad en `/etc/systemd/system/uptime-aurora.service`:
 
 ```ini
 [Unit]
