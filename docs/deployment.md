@@ -12,30 +12,28 @@ La aplicación lee desde variables de entorno o un `.env` (copiar
 | `DATA_DIR` | string | `./data` | directorio de la BD SQLite |
 | `SECRET_KEY` | string | `uptime-aurora-insecure-...` | firma JWT; **cámbiala en producción** |
 
-## Ejecución local
+## Instalación en Linux y Windows
 
-```bash
-python -m venv venv
-# Windows: .\venv\Scripts\Activate.ps1   ·  Linux/mac: source venv/bin/activate
-pip install -r requirements.txt
-python run.py
-```
+Sigue las instrucciones verificadas del README para [Linux](../README.md#instalar-linux) o [Windows](../README.md#instalar-windows). Incluyen Git, entorno virtual, dependencias, creación persistente de `.env` sin OpenSSL, arranque y verificación de `/api/health`.
 
-- Dashboard: `http://localhost:3001`
-- Swagger UI: `http://localhost:3001/docs`
-- En el primer arranque aparece el asistente de creación de admin.
+En Windows puedes ejecutar directamente `venv\Scripts\python.exe` sin activar scripts PowerShell. En Linux activa el entorno con `source venv/bin/activate`. Instala las dependencias con el intérprete del entorno: `python -m pip install -r requirements.txt`.
 
-> En Windows con consola CP1252, `run.py` reconfigure stdout/stderr a UTF-8
-> para que el banner con emoji no rompa el proceso.
+- Dashboard: `http://localhost:3001`.
+- API: `http://localhost:3001/docs`.
+- En el primer arranque aparece el asistente de administrador y se inicializa SQLite automáticamente.
+- Las instrucciones iniciales usan `HOST=127.0.0.1`. Para otras máquinas, configura la interfaz, los orígenes y el acceso de red previsto.
 
 ## Docker
 
+Prepara primero `.env` con una clave real y persistente; consulta la [guía Docker](../README.md#-despliegue-con-docker). El Compose incluido exige `SECRET_KEY` y activa producción por defecto.
+
 ```bash
-docker compose up -d          # o: docker build -t uptime-aurora . && docker run ...
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=50 uptime-aurora
 ```
 
-`docker-compose.yml` monta `./data` → `/app/data` (persistencia). La imagen
-`python:3.12-slim` incluye `iputils-ping` y `curl` para los checks de ping/push.
+`docker-compose.yml` monta `./data` en `/app/data`. La imagen incluye las herramientas de red y se ejecuta como usuario sin privilegios. En Linux, revisa los permisos del volumen si un directorio preexistente no permite escribir. No se necesita un runner self-hosted.
 
 ## Producción: Nginx + Systemd
 
@@ -59,6 +57,9 @@ server {
 ```
 
 ### Systemd
+
+Prepara `/opt/uptime-aurora`, el entorno virtual, el `.env` y el usuario `aurora` siguiendo el [ejemplo completo del README](../README.md#-despliegue-en-producción). El usuario debe poder leer `.env` y escribir los datos. Después guarda esta unidad:
+
 ```ini
 [Unit]
 Description=Uptime Aurora Monitoring Service
@@ -66,13 +67,13 @@ After=network.target
 
 [Service]
 Type=simple
-User=www-data
+User=aurora
+Group=aurora
 WorkingDirectory=/opt/uptime-aurora
 ExecStart=/opt/uptime-aurora/venv/bin/python run.py
 Restart=always
 RestartSec=5
-Environment="SECRET_KEY=clave-secreta-potente"
-# opcional: Environment="DATA_DIR=/var/lib/uptime-aurora" "PORT=3001"
+EnvironmentFile=/opt/uptime-aurora/.env
 
 [Install]
 WantedBy=multi-user.target
@@ -88,7 +89,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now uptime-aurora
   systemd (`Restart=always`) para self-healing.
 - Para hacer **accesibles** las urls de los monitores del propio servicio,
   crea un monitor `push` que llame al endpoint `/api/push` desde un cron.
-- Chequea `/api/auth/setup-check` (200, `need_setup=false`) como health-check.
+- Comprueba `/api/health`: debe responder 200, `status=ok` y `db=ok`. `/api/auth/setup-check` indica si falta crear el administrador; no sustituye la comprobación de la base de datos.
 
 ## Backup y migración
 
@@ -108,7 +109,10 @@ Para actualizar una instalación Windows, abre PowerShell en la carpeta del proy
 
 ```powershell
 git pull --ff-only origin main
-python -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:PROJECT_DIR = (Get-Location).Path
+$env:PYTHON = (Resolve-Path .\venv\Scripts\python.exe).Path
+$env:PORT = '3001' # Ajusta al puerto de tu instalación.
 .\restart-server.ps1
 ```
 

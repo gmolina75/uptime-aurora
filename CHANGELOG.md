@@ -9,6 +9,19 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.12.4] - 2026-12-01
+
+### Corregido
+
+- Dependencia declarada como `sqlalchemy[asyncio]` para instalar `greenlet`, necesario al arrancar una instalación limpia con SQLAlchemy asíncrono.
+- Compose corregido para que el mensaje de validación de `SECRET_KEY` no se interprete como un mapa YAML inválido; variables de entorno expresadas como mapa y retirada la clave `version` obsoleta.
+
+### Mantenimiento
+
+- Instrucciones Linux y Windows verificadas en instalaciones aisladas: Windows con Python 3.14.4 y Ubuntu 24.04 (WSL) con Python 3.12.3. Incluyen dependencias del sistema, `.env` persistente, arranque y health check. Windows no depende de OpenSSL ni de activar scripts PowerShell.
+- Eliminados ejemplos Docker con claves rechazadas; se utiliza el Compose real del repositorio. Documentadas las rutas de los lanzadores Windows y actualización con el Python del entorno virtual.
+- Servicio systemd documentado con usuario propio, permisos de datos y `.env` persistente, sin claves de ejemplo en la unidad.
+
 ## [2.12.3] - 2026-12-01
 
 ### Mantenimiento
