@@ -9,6 +9,12 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.12.5] - 2026-12-01
+
+### Corregido
+
+- Enlace de acceso a la demo en el README reemplazado por la URL pública de GitHub Pages; retirado el bloque de servidor local de esa presentación.
+
 ## [2.12.4] - 2026-12-01
 
 ### Corregido
