@@ -36,4 +36,4 @@ python -m pytest -q                 # siempre
 1. Hacer los cambios de código.
 2. Bump `app_version` según la regla.
 3. Correr tests.
-4. Commit + push (CI y Deploy corren automáticamente en `main`).
+4. Commit + push (CI corre automáticamente en `main`; el despliegue es manual, sin runner self-hosted).

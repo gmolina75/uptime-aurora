@@ -9,6 +9,13 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.12.2] - 2026-12-01
+
+### Mantenimiento
+
+- Retirados los workflows de despliegue y diagnóstico que dependían de un runner self-hosted y su instalador. Se mantiene la CI en servidores de GitHub.
+- Documentación y flujo de desarrollo actualizados al despliegue manual, con instrucciones para actualizar el servidor sin runner. Eliminado el badge del workflow de deploy retirado.
+
 ## [2.12.1] - 2026-11-22
 
 ### Mantenimiento
