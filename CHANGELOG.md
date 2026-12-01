@@ -9,6 +9,14 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.12.3] - 2026-12-01
+
+### Mantenimiento
+
+- Publicación automática de la landing en GitHub Pages mediante Actions con runner de GitHub, sin runner self-hosted.
+- Empaquetado limitado al HTML público y la imagen social; URL canónica y vistas previas adaptadas a Pages en la copia publicada, preservando el fuente para aurorasi.com.
+- README e instrucciones actualizados con la dirección pública y distinción entre la landing automática y el backend de despliegue manual.
+
 ## [2.12.2] - 2026-12-01
 
 ### Mantenimiento

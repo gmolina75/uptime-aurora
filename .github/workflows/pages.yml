@@ -1,0 +1,45 @@
+name: Publish landing to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'landingpage/**'
+      - 'docs/assets/uptimeaurora-social.png'
+      - 'tools/build-pages.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Prepare standalone landing
+        run: python tools/build-pages.py --base-url "${{ steps.pages.outputs.base_url }}"
+      - name: Upload public website only
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

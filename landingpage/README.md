@@ -18,12 +18,13 @@ Página web de presentación para publicar en internet.
 5. Publish directory: `landingpage`
 6. **Deploy site**
 
-### 3. GitHub Pages (manual)
-```bash
-# Desde la raíz del proyecto
-cd landingpage
-# Subir uptimeaurora.html a una rama gh-pages o usar workflow
-```
+### 3. GitHub Pages (automático)
+
+Landing pública: https://portafolio.giancarlomolina.com/uptime-aurora/
+
+El workflow `.github/workflows/pages.yml` publica los cambios de la landing desde `main` utilizando servidores de GitHub, sin runner self-hosted. También puede ejecutarse manualmente desde Actions.
+
+`tools/build-pages.py` prepara únicamente `index.html`, `uptimeaurora.html`, la imagen social y `.nojekyll`. Ajusta las direcciones canónica y de Open Graph para GitHub Pages en la copia publicada; el HTML fuente conserva la configuración de aurorasi.com. No publica el backend, datos, configuración ni el resto del repositorio.
 
 ### 4. Despliegue local
 ```bash
