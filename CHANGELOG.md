@@ -9,6 +9,14 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.12.6] - 2026-12-01
+
+### Mantenimiento
+
+- README reorganizado alrededor de funcionalidades, instalación, configuración, operación, desarrollo y documentación, con una única entrada a la demo pública.
+- Instrucciones ampliadas y aviso legal conservados en guías dedicadas; rutas y enlaces internos actualizados. Aclarados el alcance del backup JSON, autenticación de WebSockets y la publicación independiente de la landing.
+- Eliminadas referencias comparativas a otro producto y su avatar externo en notificaciones Discord. Guía de desarrollo corregida para usar dependencias de pruebas y migraciones Alembic.
+
 ## [2.12.5] - 2026-12-01
 
 ### Corregido

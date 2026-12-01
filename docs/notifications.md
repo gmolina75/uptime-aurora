@@ -14,7 +14,7 @@ Todos los envíos incluyen un monitor ficticio en la prueba:
 { "webhook_url": "https://discord.com/api/webhooks/ID/TOKEN" }
 ```
 
-Payload: `username: "Uptime Aurora"`, `avatar_url` de Uptime Kuma, un embed con
+Payload: `username: "Uptime Aurora"`, un embed con
 `color` (verde `0x28a745` / rojo `0xdc3545`), campos Service, URL/Target, Status,
 Time, Details y Response Time. Éxito con HTTP `200|204`.
 

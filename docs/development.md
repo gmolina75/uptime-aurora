@@ -4,7 +4,7 @@
 
 ```bash
 python -m venv venv && source venv/bin/activate   # Windows: .\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 ```
 
 Sin variables de entorno, la app usa `./data` y `PORT=3001`.
@@ -69,9 +69,7 @@ python -m pytest -v
 ## Cómo añadir un nuevo tipo de monitor
 
 1. **Modelo** (`app/models/monitor.py`): añadir constantes y columnas (si hacen
-   falta). Migración: la app usa `create_all`, así que en un entorno limpio la
-   tabla nueva se crea sola; para BD existente, `ALTER TABLE` manual o reinicio
-   de la BD.
+   falta). Migración: el esquema se gestiona con Alembic (`migrations/`). Añade y revisa una migración para los cambios de esquema; no borres la base existente para actualizarla.
 2. **Checker** (`app/services/checker.py`): método estático `async check_xxx`
    devolviendo la tupla esperada.
 3. **Scheduler** (`app/services/scheduler.py`): rama nueva en `_execute_check`

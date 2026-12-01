@@ -103,7 +103,6 @@ class NotifierService:
 
         payload = {
             "username": "Uptime Aurora",
-            "avatar_url": "https://raw.githubusercontent.com/louislam/uptime-kuma/master/public/icon.png",
             "embeds": [{
                 "title": f"[{title}] {name}",
                 "color": color,
