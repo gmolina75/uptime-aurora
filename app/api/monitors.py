@@ -10,7 +10,6 @@ from app.database import get_db
 from app.models.monitor import Monitor, MonitorStatus, MonitorType
 from app.models.heartbeat import Heartbeat
 from app.schemas.monitor import MonitorCreate, MonitorUpdate, MonitorResponse
-from app.schemas.heartbeat import HeartbeatResponse
 from app.core.dependencies import get_current_admin, get_current_user
 from app.core.rate_limiter import push_rate_limiter
 from app.core.ip_utils import client_ip

@@ -9,6 +9,14 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.13.1] - 2026-12-01
+
+### Mantenimiento
+
+- **Frontend modularizado (segunda fase, cero build chain)**: extraídos `charts.js`, `modals-monitors.js`, `modals-notifications.js` y `modals-admin.js` desde `app.js` (reducido de 2.671 a 716 líneas) y enlazados en `app/templates/index.html`.
+- **Linting con Ruff en CI y configuración unificada**: creado `pyproject.toml` con `[tool.pytest.ini_options]` (`asyncio_default_fixture_loop_scope = "function"`, eliminando el warning de `pytest-asyncio`) y `[tool.ruff.lint]`, limpiados 57 avisos de código (imports sin uso, variable muerta `auth_method` y `is_(None)` en SQLAlchemy) y añadido paso `python -m ruff check` en `.github/workflows/ci.yml`.
+- **Orden del repositorio**: movidas las imágenes sociales `uptime-aurora-instagram.png` y `uptime-aurora-linkedin.png` a `docs/assets/`.
+
 ## [2.13.0] - 2026-12-01
 
 ### Añadido

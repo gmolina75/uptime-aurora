@@ -1,13 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from sqlalchemy import text as sqlalchemy_text
 
 from app.database import get_db
 from app.models.user import User
 from app.models.audit import AuditLog
 from app.core.dependencies import get_current_admin
-from app.services.audit import log_action
 
 router = APIRouter(prefix="/api/audit", tags=["audit"])
 

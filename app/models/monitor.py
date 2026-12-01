@@ -69,13 +69,13 @@ class Monitor(Base):
     region = Column(String(50), nullable=True, default="")  # friendly region label
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
-    
+
     # Track runtime state
     current_retry = Column(Integer, default=0)
     last_ping_ms = Column(Float, nullable=True)
     last_check_time = Column(DateTime, nullable=True)
     last_status_change = Column(DateTime, nullable=True)
-    
+
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 

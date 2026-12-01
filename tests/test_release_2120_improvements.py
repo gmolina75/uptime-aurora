@@ -13,16 +13,13 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text
 from starlette.websockets import WebSocketDisconnect
 
-from app.core.security import create_access_token
 from app.database import AsyncSessionLocal, init_db
 from app.main import app
-from app.models.heartbeat import Heartbeat
 from app.models.incident import Incident
 from app.models.maintenance import Maintenance
 from app.models.monitor import Monitor, MonitorStatus, MonitorType
 from app.models.notification import MonitorNotification, Notification
 from app.models.status_page import StatusPage
-from app.models.user import User
 from app.services.checker import _parse_der_cert_expiry_days, get_ssl_expiry_days
 from app.services.scheduler import MonitorScheduler, ssl_alert_level
 

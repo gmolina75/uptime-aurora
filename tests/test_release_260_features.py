@@ -6,7 +6,6 @@ from sqlalchemy import select, func, delete
 from app.main import app
 from app.database import init_db, AsyncSessionLocal
 from app.models.user import User
-from app.models.monitor import Monitor
 from app.models.heartbeat import Heartbeat
 from app.core.security import get_password_hash, create_access_token
 from app.services.scheduler import scheduler

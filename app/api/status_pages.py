@@ -1,7 +1,7 @@
 import json
 from datetime import datetime, timezone
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import List
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 
@@ -185,7 +185,7 @@ async def get_public_status_page(slug: str, db: AsyncSession = Depends(get_db)):
     # Incidents
     inc_res = await db.execute(
         select(Incident)
-        .where((Incident.status_page_id == page.id) | (Incident.status_page_id == None))
+        .where((Incident.status_page_id == page.id) | (Incident.status_page_id.is_(None)))
         .order_by(desc(Incident.created_at))
         .limit(10)
     )

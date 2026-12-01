@@ -271,7 +271,6 @@ class NotifierService:
         from_email = config.get("from_email", username)
         to_email_raw = config.get("to_email", "")
         security = config.get("security", "starttls")  # starttls, ssl, none
-        auth_method = config.get("auth_method", "plain")  # plain, xoauth2
 
         # Parse comma-separated recipients
         to_emails = [e.strip() for e in to_email_raw.split(",") if e.strip()]

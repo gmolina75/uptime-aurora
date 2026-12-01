@@ -6,7 +6,7 @@
 
 Monitoreo de disponibilidad, alertas y páginas de estado en tu propia infraestructura.
 
-[![Version](https://img.shields.io/badge/Versión-2.13.0-cyan?style=flat-square)](CHANGELOG.md) [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/) [![CI](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml/badge.svg)](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](LICENSE)
+[![Version](https://img.shields.io/badge/Versión-2.13.1-cyan?style=flat-square)](CHANGELOG.md) [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/) [![CI](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml/badge.svg)](https://github.com/gmolina75/uptime-aurora/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](LICENSE)
 
 **[Probar la demo](https://portafolio.giancarlomolina.com/uptime-aurora/)** · [Instalar](#instalación) · [Documentación](#documentación) · [Changelog](CHANGELOG.md)
 

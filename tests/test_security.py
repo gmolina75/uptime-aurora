@@ -5,7 +5,6 @@ from sqlalchemy import select
 from app.main import app
 from app.database import init_db, AsyncSessionLocal
 from app.models.user import User
-from app.models.monitor import Monitor
 from app.core.security import get_password_hash, create_access_token
 
 

@@ -7,7 +7,6 @@ from app.main import app
 from app.database import init_db, AsyncSessionLocal
 from app.models.user import User
 from app.models.heartbeat import Heartbeat
-from app.models.audit import AuditLog
 from app.core.security import get_password_hash, create_access_token
 
 async def _client():

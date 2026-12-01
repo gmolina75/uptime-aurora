@@ -13,7 +13,7 @@ import logging
 import time
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
-from typing import Dict, Optional
+from typing import Dict
 
 from app.config import settings
 

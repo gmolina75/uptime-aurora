@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Set, Dict, Any
+from typing import Set, Any
 from fastapi import WebSocket
 
 logger = logging.getLogger("uptime_aurora.ws")
