@@ -9,6 +9,16 @@ proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (SemVer).
 
 - (vacío — trabajo en curso)
 
+## [2.14.0] - 2026-12-01
+
+### Añadido
+
+- **Actualización desde el panel web (agnóstica al SO, solo administradores)**:
+  - Nuevo servicio `app/services/updater.py` compatible con Windows, Linux y macOS (detección automática de `systemd` y Docker).
+  - Endpoints `GET /api/system/update-check` (consulta `origin/<branch>` vía Git o GitHub API como respaldo) y `POST /api/system/update-apply` (`git pull --ff-only`, instalación automática de `requirements.txt` si cambia, reinicio desacoplado limpio y registro en `AuditLog`).
+  - Parámetro `self_update_enabled` activo por defecto (`ENABLE_SELF_UPDATE=true`) y administrable desde el modal de **Ajustes** en la web con interruptor, vista de commits pendientes, confirmación y recarga automática al volver `/api/health`.
+  - Suite de pruebas en `tests/test_updater.py` cubriendo permisos admin, toggle web, detección de Docker/working tree sucio, `git pull --ff-only`, instalación de dependencias y auditoría.
+
 ## [2.13.1] - 2026-12-01
 
 ### Mantenimiento

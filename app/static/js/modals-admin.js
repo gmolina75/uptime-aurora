@@ -327,6 +327,27 @@ async function openSettingsModal() {
           <p class="text-xs text-gray-400">Review recent logins and administrative actions.</p>
           <button onclick="openAuditLogModal()" class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg">View Audit Log</button>
         </div>
+
+        <!-- System Updates (admin only, OS-agnostic) -->
+        <div class="p-4 bg-gray-900 border border-gray-800 rounded-xl space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="font-bold text-sm text-gray-200">System Updates</h4>
+            <span class="text-[11px] font-mono text-cyan-400">v${escapeHtml(data.app_version)}</span>
+          </div>
+          <p class="text-xs text-gray-400">Check the Git repository for new versions and apply updates directly from this panel.</p>
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <span class="text-xs text-gray-300">Allow self-update from web panel</span>
+            <input type="checkbox" id="settings-self-update" onchange="toggleSelfUpdateSetting(this.checked)"
+                   ${data.self_update_enabled ? 'checked' : ''}
+                   class="w-4 h-4 accent-cyan-500 rounded cursor-pointer" />
+          </label>
+          <div class="flex items-center gap-2">
+            <button id="btn-check-updates" onclick="checkSystemUpdates()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-lg border border-gray-700">
+              Check for Updates
+            </button>
+          </div>
+          <div id="update-check-result" class="text-xs"></div>
+        </div>
         ` : ''}
 
         <!-- System Info -->
@@ -733,5 +754,148 @@ async function handleImportBackup(e) {
   } catch (err) {
     showToast(err.message, "error");
   }
+}
+
+// --- System Updates (OS-agnostic) ---
+async function toggleSelfUpdateSetting(enabled) {
+  try {
+    await apiCall("/api/settings", "POST", { self_update_enabled: Boolean(enabled) });
+    showToast("Self-update setting saved", "success");
+    const resultEl = document.getElementById("update-check-result");
+    if (resultEl && resultEl.innerHTML.trim()) {
+      checkSystemUpdates();
+    }
+  } catch (err) {
+    showToast(err.message || "Failed to update setting", "error");
+    const cb = document.getElementById("settings-self-update");
+    if (cb) cb.checked = !enabled;
+  }
+}
+
+async function checkSystemUpdates() {
+  const resultEl = document.getElementById("update-check-result");
+  const btn = document.getElementById("btn-check-updates");
+  if (!resultEl) return;
+
+  if (btn) btn.disabled = true;
+  resultEl.innerHTML = `<div class="p-3 rounded-lg bg-gray-800/70 text-gray-400">${escapeHtml(t("Checking repository..."))}</div>`;
+
+  try {
+    const info = await apiCall("/api/system/update-check");
+    if (!info.update_available) {
+      const commitTag = info.current_commit ? ` (${escapeHtml(info.current_commit)})` : "";
+      resultEl.innerHTML = `
+        <div class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center justify-between">
+          <span>✓ ${escapeHtml(t("Up to date"))} — v${escapeHtml(info.current_version)}${commitTag}</span>
+          <span class="text-[11px] text-gray-400 font-mono">${escapeHtml(info.branch || "main")}</span>
+        </div>
+      `;
+      return;
+    }
+
+    const commitsHtml = (info.pending_commits || []).slice(0, 6).map(c => `
+      <li class="flex items-start gap-2 text-[11px] text-gray-300">
+        <span class="font-mono text-cyan-400 shrink-0">${escapeHtml(c.hash)}</span>
+        <span class="truncate">${escapeHtml(c.subject)}</span>
+      </li>
+    `).join("");
+
+    let actionHtml = "";
+    if (info.can_apply) {
+      actionHtml = `
+        <button id="btn-apply-update" onclick="applySystemUpdate('${escapeHtml(info.latest_version)}')"
+                class="mt-3 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg">
+          ${escapeHtml(t("Update & Restart"))}
+        </button>
+      `;
+    } else if (info.block_reason === "docker") {
+      actionHtml = `
+        <div class="mt-2 p-2.5 rounded bg-gray-950 border border-gray-800 text-[11px] text-gray-300">
+          <div>${escapeHtml(t("Running inside Docker. Update using:"))}</div>
+          <code class="block mt-1 font-mono text-cyan-300">docker compose pull && docker compose up -d</code>
+        </div>
+      `;
+    } else if (info.block_reason === "disabled") {
+      actionHtml = `<p class="mt-2 text-[11px] text-amber-300">${escapeHtml(t("Self-update is disabled in Settings."))}</p>`;
+    } else if (info.block_reason === "dirty_worktree") {
+      actionHtml = `<p class="mt-2 text-[11px] text-amber-300">${escapeHtml(t("Uncommitted local changes detected. Commit or stash them before updating."))}</p>`;
+    } else if (info.block_reason === "not_git_repo") {
+      actionHtml = `<p class="mt-2 text-[11px] text-amber-300">${escapeHtml(t("This installation is not a Git repository."))}</p>`;
+    }
+
+    resultEl.innerHTML = `
+      <div class="p-3 rounded-lg bg-cyan-500/10 border border-cyan-500/30 space-y-2">
+        <div class="flex items-center justify-between text-cyan-300 font-semibold">
+          <span>${escapeHtml(t("Update available"))}: v${escapeHtml(info.current_version)} → v${escapeHtml(info.latest_version)}</span>
+          <span class="text-[11px] font-mono text-gray-400">${info.commits_behind || 0} commits</span>
+        </div>
+        ${commitsHtml ? `<ul class="space-y-1 pt-1 border-t border-gray-800">${commitsHtml}</ul>` : ""}
+        ${actionHtml}
+      </div>
+    `;
+  } catch (err) {
+    resultEl.innerHTML = `<div class="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300">${escapeHtml(err.message || "Update check failed")}</div>`;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function applySystemUpdate(targetVersion) {
+  const promptMsg = state.lang === "es"
+    ? `¿Actualizar Uptime Aurora a v${targetVersion} y reiniciar el servidor ahora?`
+    : `Update Uptime Aurora to v${targetVersion} and restart the server now?`;
+  if (!confirm(promptMsg)) return;
+
+  const resultEl = document.getElementById("update-check-result");
+  const applyBtn = document.getElementById("btn-apply-update");
+  if (applyBtn) applyBtn.disabled = true;
+  if (resultEl) {
+    resultEl.innerHTML = `<div class="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300">${escapeHtml(t("Updating & restarting server..."))}</div>`;
+  }
+
+  try {
+    const res = await apiCall("/api/system/update-apply", "POST");
+    if (!res.updated) {
+      showToast(res.message || "Up to date", "info");
+      checkSystemUpdates();
+      return;
+    }
+
+    if (resultEl) {
+      resultEl.innerHTML = `<div class="p-3 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">${escapeHtml(t("Waiting for server to come back online..."))}</div>`;
+    }
+    waitForServerRestart(res.new_version);
+  } catch (err) {
+    showToast(err.message || "Update failed", "error");
+    if (resultEl) {
+      resultEl.innerHTML = `<div class="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300">${escapeHtml(err.message || "Update failed")}</div>`;
+    }
+  }
+}
+
+function waitForServerRestart(expectedVersion) {
+  let attempts = 0;
+  const maxAttempts = 30;
+  const timer = setInterval(async () => {
+    attempts += 1;
+    try {
+      const resp = await fetch("/api/health", { cache: "no-store" });
+      if (resp.ok) {
+        const health = await resp.json();
+        if (health.status === "ok" && (attempts >= 2 || health.version === expectedVersion)) {
+          clearInterval(timer);
+          showToast("Server restarted successfully! Reloading...", "success");
+          setTimeout(() => window.location.reload(), 800);
+          return;
+        }
+      }
+    } catch (_) {
+      // Expected while server is restarting
+    }
+    if (attempts >= maxAttempts) {
+      clearInterval(timer);
+      window.location.reload();
+    }
+  }, 2000);
 }
 

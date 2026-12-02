@@ -283,7 +283,23 @@ const I18N_ES = {
   "Slack Webhook": "Webhook de Slack",
   "Telegram Bot": "Bot de Telegram",
   "Email (SMTP)": "Correo (SMTP)",
-  "Could not load monitor stats": "No se pudieron cargar las estadísticas del monitor"
+  "Could not load monitor stats": "No se pudieron cargar las estadísticas del monitor",
+  "System Updates": "Actualizaciones del sistema",
+  "Check the Git repository for new versions and apply updates directly from this panel.": "Comprueba si el repositorio Git tiene nuevas versiones y aplica actualizaciones desde este panel.",
+  "Allow self-update from web panel": "Permitir auto-actualización desde el panel web",
+  "Check for Updates": "Buscar actualizaciones",
+  "Checking repository...": "Consultando repositorio...",
+  "Up to date": "Actualizado",
+  "Update available": "Actualización disponible",
+  "Update & Restart": "Actualizar y reiniciar",
+  "Updating & restarting server...": "Actualizando y reiniciando servidor...",
+  "Waiting for server to come back online...": "Esperando a que el servidor vuelva a estar en línea...",
+  "Server restarted successfully! Reloading...": "¡Servidor reiniciado! Recargando...",
+  "Self-update setting saved": "Preferencia de auto-actualización guardada",
+  "Self-update is disabled in Settings.": "La auto-actualización está desactivada en Ajustes.",
+  "Running inside Docker. Update using:": "Ejecutándose en Docker. Actualiza usando:",
+  "Uncommitted local changes detected. Commit or stash them before updating.": "Se detectaron cambios locales sin guardar. Haz commit o stash antes de actualizar.",
+  "This installation is not a Git repository.": "Esta instalación no es un repositorio Git."
 };
 
 const I18N_ES_ENTRIES = Object.keys(I18N_ES).sort((a, b) => b.length - a.length);

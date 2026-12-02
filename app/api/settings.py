@@ -1,7 +1,7 @@
 import json
 from datetime import datetime, timezone
 from typing import Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
@@ -13,10 +13,34 @@ from app.models.incident import Incident
 from app.models.maintenance import Maintenance
 from app.models.setting import Setting
 from app.core.dependencies import get_current_admin
+from app.core.ip_utils import client_ip
 from app.config import settings
+from app.services.audit import log_action
 from app.services.scheduler import scheduler
+from app.services import updater
 
 router = APIRouter(prefix="/api", tags=["settings"])
+
+
+def _parse_bool(raw: Any, default: bool) -> bool:
+    if isinstance(raw, bool):
+        return raw
+    if raw is None:
+        return default
+    val = str(raw).strip().lower()
+    if val in ("1", "true", "yes", "on"):
+        return True
+    if val in ("0", "false", "no", "off"):
+        return False
+    return default
+
+
+async def _is_self_update_enabled(db: AsyncSession) -> bool:
+    row = await db.get(Setting, "self_update_enabled")
+    if row is None or row.value is None or row.value == "":
+        return settings.enable_self_update
+    return _parse_bool(row.value, settings.enable_self_update)
+
 
 @router.get("/settings")
 async def get_settings(
@@ -26,13 +50,19 @@ async def get_settings(
     """Retrieve system settings and application information."""
     res = await db.execute(select(Setting))
     settings_dict = {s.key: s.value for s in res.scalars().all()}
+    self_update_enabled = _parse_bool(
+        settings_dict.get("self_update_enabled"),
+        settings.enable_self_update,
+    )
 
     return {
         "app_name": settings.app_name,
         "app_version": settings.app_version,
         "custom_settings": settings_dict,
+        "self_update_enabled": self_update_enabled,
         "defaults": {
-            "heartbeat_retention_days": settings.heartbeat_retention_days
+            "heartbeat_retention_days": settings.heartbeat_retention_days,
+            "self_update_enabled": settings.enable_self_update,
         },
         "database": {
             "postgres": settings.database_url.startswith("postgresql")
@@ -48,6 +78,7 @@ async def get_settings(
 @router.post("/settings")
 async def update_settings(
     payload: Dict[str, Any],
+    request: Request,
     db: AsyncSession = Depends(get_db),
     current_user = Depends(get_current_admin)
 ):
@@ -67,6 +98,18 @@ async def update_settings(
             raise HTTPException(status_code=400, detail="heartbeat_retention_days must be a positive integer")
         payload["heartbeat_retention_days"] = str(days)
 
+    self_update_changed = None
+    if "self_update_enabled" in payload:
+        raw_su = payload["self_update_enabled"]
+        if isinstance(raw_su, bool):
+            parsed = raw_su
+        elif str(raw_su).strip().lower() in ("1", "true", "yes", "on", "0", "false", "no", "off"):
+            parsed = _parse_bool(raw_su, settings.enable_self_update)
+        else:
+            raise HTTPException(status_code=400, detail="self_update_enabled must be a boolean")
+        payload["self_update_enabled"] = "true" if parsed else "false"
+        self_update_changed = parsed
+
     for key, val in payload.items():
         val_str = str(val) if val is not None else ""
         setting_obj = await db.get(Setting, key)
@@ -76,7 +119,56 @@ async def update_settings(
             db.add(Setting(key=key, value=val_str))
 
     await db.commit()
+    if self_update_changed is not None:
+        await log_action(
+            current_user.username,
+            "update_self_update_setting",
+            detail=f"self_update_enabled={self_update_changed}",
+            ip=client_ip(request),
+        )
     return {"success": True, "message": "Settings updated"}
+
+
+@router.get("/system/update-check")
+async def check_system_updates(
+    db: AsyncSession = Depends(get_db),
+    current_user = Depends(get_current_admin),
+):
+    """Check whether the Git repository (or GitHub main branch) has newer updates."""
+    enabled = await _is_self_update_enabled(db)
+    try:
+        return await updater.check_for_updates(self_update_enabled=enabled)
+    except updater.UpdateError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@router.post("/system/update-apply")
+async def apply_system_update(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user = Depends(get_current_admin),
+):
+    """Apply fast-forward updates from origin and schedule a clean server restart."""
+    enabled = await _is_self_update_enabled(db)
+    if not enabled:
+        raise HTTPException(status_code=403, detail="Self-update is disabled in Settings.")
+
+    try:
+        result = await updater.apply_update(self_update_enabled=enabled)
+    except updater.UpdateError as exc:
+        msg = str(exc)
+        status_code = 409 if ("uncommitted" in msg.lower() or "in progress" in msg.lower()) else 400
+        if "docker" in msg.lower() or "disabled" in msg.lower():
+            status_code = 403
+        raise HTTPException(status_code=status_code, detail=msg)
+
+    await log_action(
+        current_user.username,
+        "system_update",
+        detail=f"{result.get('previous_commit')} -> {result.get('new_commit')} (v{result.get('new_version')})",
+        ip=client_ip(request),
+    )
+    return result
 
 @router.get("/backup/export")
 async def export_backup(

@@ -97,7 +97,7 @@ def _validate_secret_key() -> str:
 
 class Settings(BaseModel):
     app_name: str = "Uptime Aurora"
-    app_version: str = "2.13.1"
+    app_version: str = "2.14.0"
     secret_key: str = ""
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
@@ -135,6 +135,8 @@ class Settings(BaseModel):
     # Security headers
     security_enable_csp: bool = os.getenv("SECURITY_ENABLE_CSP", "false").lower() in ("1", "true", "yes")
     security_csp: str = os.getenv("SECURITY_CSP", "")
+    # Self-update (default enabled for Git installs; manageable from the web Settings panel)
+    enable_self_update: bool = os.getenv("ENABLE_SELF_UPDATE", "true").lower() in ("1", "true", "yes")
     # Environment
     environment: str = _ENV
     is_production: bool = IS_PRODUCTION
